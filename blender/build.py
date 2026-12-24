@@ -247,53 +247,82 @@ def coach():
     export('coach',P)
 # ---------------------------------------------------------------- diesel locomotive
 def diesel():
-    L=21;ex=[];b=[]
-    b.append(box(3.0,20.3,.34,0,10.5,2.03,'dark',.03));ex+=[box(.05,20.3,.16,s*1.5,10.5,2.0,'p3',.012,1) for s in(-1,1)]
-    hood=box(2.24,14.3,2.42,0,7.95,3.4,'p1',.14,4);cut=[]
+    """six-axle road diesel: raked full-width cab with a crash nose, equipment cabinet, engine hood with doors, flared radiator wings"""
+    L=21;ex=[];b=[];W=1.5
+    b.append(box(3.0,20.0,.30,0,10.5,2.05,'dark',.03))
+    for s in(-1,1):ex+=[box(.05,20.0,.2,s*1.5,10.5,2.02,'p3',.012,1),box(.02,20.0,.03,s*1.53,10.5,2.02,'yellow',0)]
+    # cab: side silhouette extruded, then drawn in towards the nose
+    P=[(15.7,2.2),(20.5,2.2),(20.66,2.45),(20.62,3.25),(20.42,3.55),(19.42,3.86),(18.72,4.92),(18.3,5.1),(15.7,5.1)];cab=prism(P,'X',-W,W,'p1');cab=slices(cab,ys=(18.9,19.6,20.2),xs=(-1.05,1.05)) if False else slices(cab,ys=(17.2,18.3,18.9,19.5,20.1))
+    for v in cab.data.vertices:
+        y=v.co.y
+        if y>18.3:t=(y-18.3)/2.36;v.co.x*=1-.17*t**1.8
+        if v.co.z>4.4:v.co.x*=1-.075*(v.co.z-4.4)/.7
+    mod(cab,'BEVEL',width=.13,segments=5,limit_method='ANGLE',angle_limit=math.radians(28));cab=apply(cab)
+    A=math.atan2(.70,1.06);cut=[]
+    def slope(o,y,z):o.data.transform(Matrix.Translation((0,y,z))@Matrix.Rotation(A,4,'X'));return o
+    ym,zm=19.07,4.39;cut.append(slope(prism(rrect(2.36,.90,.16,6),'Y',-.045,.5,'glass'),ym,zm))
     for s in(-1,1):
-        for i in range(8):cut.append(ringprism(1.55,1.62,.05,.018,'X',s*1.1,s*1.5,'black',0,1.75+i*1.66,3.28,2))
-        cut.append(prism(rrect(2.3,.85,.05,2),'X',s*1.07,s*1.5,'black',0,2.55,4.05));cut.append(prism(rrect(2.0,.62,.05,2),'X',s*1.07,s*1.5,'black',0,10.4,4.12))
-    hood=boolean(hood,join(cut));hood=slices(hood,zs=(2.98,3.04,3.56));paint(hood,lambda c,n,m:('p2' if 3.04<c.z<3.56 else 'p3' if 2.98<c.z<3.04 else None) if m=='p1' and abs(n.x)>.5 else None);b.append(dentable(hood,16,.6))
+        cut+=[prism(rrect(1.0,.74,.12,5),'X',s*1.36,s*2,'glass',0,17.72,4.32),prism(rrect(.46,.74,.1,5),'X',s*1.36,s*2,'glass',0,16.3,4.32),ringprism(.84,2.5,.08,.018,'X',s*1.42,s*2,'black',0,16.3,3.5,3)]
+        cut.append(prism(rrect(.52,.26,.07,4),'Y',20.52,21,'black',s*.80,0,2.98))
+    cut+=[ringprism(.9,.86,.06,.018,'Y',20.56,21,'black',0,0,2.86,2)];cab=boolean(cab,join(cut))
+    # livery: sill band low, sweeping up over the cab sides
+    paint(cab,lambda c,n,m:'p2' if m=='p1' and n.y>.6 and c.z<3.3 and False else None);b.append(cab)
+    ex+=[slope(ringprism(2.42,.96,.19,.04,'Y',-.02,.022,'black'),ym,zm),slope(box(.05,.05,.9,0,-.02,0,'black',.01,1),ym,zm)]
     for s in(-1,1):
-        for y,w,z,h,n in((2.55,2.24,4.05,.78,8),(10.4,1.94,4.12,.56,6)):ex+=louvre(w,h,n,'X',0,s*1.1,y,z,'grey',s)
-        for i in range(8):ex+=louvre(.95,.42,5,'X',0,s*1.115,1.75+i*1.66,2.75,'dark',s) if i%2==0 else [];ex.append(box(.05,.05,.16,s*1.13,1.75+i*1.66+.6,3.3,'metal',.012,1))
-    # cab
-    cab=box(2.98,3.4,2.95,0,16.9,3.62,'p1',.12,4);cut=[]
+        ex+=[ringprism(1.06,.80,.14,.035,'X',s*1.485,s*1.512,'black',0,17.72,4.32),ringprism(.52,.80,.12,.035,'X',s*1.485,s*1.512,'black',0,16.3,4.32),box(.03,.05,.8,s*1.5,17.72,4.32,'black',.008,1)]
+        ex.append(slope(tube([(s*.18,.03,-.46),(s*.5,.045,-.1),(s*.56,.045,.28)],.011,'black',5),ym,zm))
+        ex+=[tube([(s*1.42,18.3,4.62),(s*1.76,18.42,4.62),(s*1.76,18.42,4.1)],.014,'dark',6),box(.05,.2,.42,s*1.77,18.42,4.34,'black',.02)]
+        # twin lamp cluster in a dark pocket
+        for q in(-.12,.12):ex.append(lathe([(.105,-.05),(.105,.03),(.09,.045),(.08,.02),(0,.0)],20,'Y',s*.80+q,20.56,2.98,['metal','lamp'],[0,0,0,1],False))
+        ex.append(lathe([(.05,-.03),(.05,.02),(0,.03)],12,'Y',s*1.08,20.5,2.62,'tail',None,False))
+        V=[(15.72,2.24),(16.9,2.24),(19.3,3.05),(18.6,3.05),(17.4,2.86),(15.72,2.86)]
+        # colour sweep and pinstripe on the flat sides
+        ex+=[prism([(13.35,2.3),(18.1,2.3),(18.1,2.78),(16.8,2.78),(14.6,3.55),(13.35,4.65)],'X',s*1.497,s*1.507,'p2'),prism([(13.35,4.78),(14.66,3.64),(16.85,2.87),(18.1,2.87),(18.1,2.93),(16.88,2.93),(14.72,3.72),(13.35,4.92)],'X',s*1.497,s*1.506,'p3')]
+        ex+=[tube([(s*1.53,q,2.5),(s*1.57,q,2.55),(s*1.57,q,3.9),(s*1.53,q,3.95)],.018,'yellow',6) for q in(15.78,16.86)]
+    ex+=[lathe([(.10,-.1),(.10,.05),(.085,.06),(.08,.02),(0,.0)],18,'Y',q,18.62,5.06,['metal','lamp'],[0,0,0,1],False) for q in(-.13,.13)]+[box(.62,.4,.2,0,18.42,5.08,'dark',.05,3),box(.9,1.3,.22,0,16.9,5.2,'grey',.06,3)]+[box(.03,1.1,.05,-.35+.14*i,16.9,5.32,'dark',.01,1) for i in range(6)]
+    # equipment cabinet, engine hood, radiator section
+    cb=box(3.0,2.5,2.86,0,14.5,3.62,'p1',.1,4);hd=box(2.3,9.4,2.56,0,8.7,3.47,'p1',.16,5)
+    R=[(-1.12,0),(1.12,0),(1.12,1.15),(1.49,1.62),(1.49,2.62),(1.36,2.78),(-1.36,2.78),(-1.49,2.62),(-1.49,1.62),(-1.12,1.15)];rd=prism(R,'Y',.75,5.1,'p1',0,0,2.2);mod(rd,'BEVEL',width=.045,segments=3,limit_method='ANGLE',angle_limit=math.radians(25));rd=apply(rd);cut=[];c2=[];c3=[]
     for s in(-1,1):
-        cut.append(prism(rrect(1.15,.86,.1,4),'X',s*1.42,s*2,'glass',0,17.65,4.32));cut.append(prism(rrect(.82,.86,.1,4),'X',s*1.42,s*2,'glass',0,16.2,4.32));cut.append(prism(rrect(1.14,.84,.09,4),'Y',18.52,19.2,'glass',s*.68,0,4.38));cut.append(prism(rrect(.62,.62,.08,4),'Y',14.4,15.27,'glass',s*1.28*.9,0,4.5))
-        cut.append(ringprism(.8,2.2,.05,.02,'X',s*1.44,s*2,'black',0,16.2,3.5,2))
-    cab=boolean(cab,join(cut));cab=slices(cab,zs=(2.98,3.04,3.56));paint(cab,lambda c,n,m:('p2' if 3.04<c.z<3.56 else 'p3' if 2.98<c.z<3.04 else None) if m=='p1' else None);b.append(cab)
-    rf=box(3.12,3.72,.16,0,16.95,5.1,'dark',.06,3);ex.append(rf);ex+=[box(3.0,.16,.05,0,18.78,4.98,'dark',.015,1)]
+        c3.append(prism(rrect(1.9,1.15,.06,2),'X',s*1.44,s*2,'black',0,14.45,4.15));c2+=[prism(rrect(1.94,.70,.05,2),'X',s*1.43,s*2,'black',0,y,4.32) for y in(1.85,4.0)]
+        for i in range(7):cut.append(ringprism(1.14,1.95,.05,.016,'X',s*1.12,s*1.6,'black',0,5.85+i*1.18,3.42,2))
+        cut+=[prism(rrect(.8,.42,.04,2),'X',s*1.10,s*1.6,'black',0,5.85+i*1.18,3.95) for i in(1,2,4,5)]
+    cb=boolean(cb,join(c3));rd=boolean(rd,join(c2));hd=boolean(hd,join(cut))
+    # hood carries the colour as a long low band
+    for o,k in((hd,.6),(rd,.7)):o=slices(o,zs=(2.78,2.87,2.93));paint(o,lambda c,n,m:('p2' if c.z<2.78 else 'p3' if 2.87<c.z<2.93 else None) if m=='p1' and abs(n.x)>.5 else None);b.append(dentable(o,16,k))
+    b.append(cb)
     for s in(-1,1):
-        ex+=[ringprism(1.23,.94,.13,.045,'X',s*1.47,s*1.515,'black',0,17.65,4.32),ringprism(.9,.94,.13,.045,'X',s*1.47,s*1.515,'black',0,16.2,4.32),ringprism(1.22,.92,.12,.045,'Y',18.58,18.625,'black',s*.68,0,4.38),box(.028,.03,.7,s*.62,18.64,4.36,'dark',.005,1,('Y',s*.4))]
-        ex+=[tube([(s*1.5,18.35,4.55),(s*1.78,18.42,4.55),(s*1.78,18.42,4.2)],.015,'dark',6),box(.05,.2,.36,s*1.79,18.42,4.38,'black',.02)]
-    # short nose
-    nose=box(2.24,1.9,1.55,0,19.42,2.95,'p1',.16,5);nose=boolean(nose,ringprism(.8,1.25,.05,.018,'Y',20.33,20.6,'black',0,0,2.95,2));nose=slices(nose,zs=(2.98,3.04,3.56));paint(nose,lambda c,n,m:('p2' if 3.04<c.z<3.56 else 'p3' if 2.98<c.z<3.04 else None) if m=='p1' and n.z<.7 else None);b.append(nose)
-    for y,q in((20.37,1),(.78,-1)):
-        for s in(-1,1):ex+=[lathe([(0,0),(.17,0),(.17,.07),(.14,.08),(.13,.05),(0,.05)] if q>0 else [(0,0),(.17,0),(.17,-.07),(.14,-.08),(.13,-.05),(0,-.05)],18,'Y',s*.78,y,3.32,['metal','lamp'],[0,0,0,0,1])]
-    ex+=[lathe([(0,0),(.2,0),(.2,.08),(.17,.09),(.16,.05),(0,.05)],20,'Y',0,18.62,4.93,['metal','lamp'],[0,0,0,0,1])]
-    # ends: beam, plough, coupler, steps, hoses
-    for y,q in((20.62,1),(.38,-1)):
-        ex+=[box(3.0,.16,.62,0,y,1.72,'p3',.03),box(.5,.2,.5,0,y+q*.05,1.62,'dark',.04)]
-        pl=prism([(-1.35,.0),(1.35,0),(1.2,.55),(-1.2,.55)],'Y',y+q*.02,y+q*.1,'dark',0,0,.98);ex.append(pl)
-        ex+=[box(.24,.42,.24,0,y+q*.3,1.6,'metal',.05),box(.36,.2,.34,0,y+q*.5,1.6,'dark',.06)]
+        ex+=louvre(1.84,1.08,11,'X',0,s*1.475,14.45,4.15,'grey',s)
+        for y in(1.85,4.0):ex+=louvre(1.88,.64,9,'X',0,s*1.465,y,4.32,'grey',s);ex.append(ringprism(2.0,.76,.06,.03,'X',s*1.48,s*1.51,'dark',0,y,4.32,2))
+        for i in(1,2,4,5):ex+=louvre(.76,.38,5,'X',0,s*1.13,5.85+i*1.18,3.95,'grey',s)
+        for i in range(7):
+            for z in(2.7,4.1):ex.append(cyl(.022,.1,'Z',s*1.16,5.85+i*1.18-.54,z,'metal',8))
+            ex.append(box(.05,.05,.2,s*1.17,5.85+i*1.18+.46,3.35,'metal',.012,1))
+    # ends: beam, snowplough, knuckle coupler, hoses, steps, rails
+    for y,q in((20.60,1),(.40,-1)):
+        ex+=[box(2.9,.16,.58,0,y,1.74,'p3' if q<0 else 'dark',.04),box(.56,.2,.5,0,y+q*.05,1.62,'dark',.04)]
+        for k in(-1,1):o=prism([(0,.0),(k*1.32,0),(k*1.26,.5),(0,.62)],'Y',-.04,.04,'dark');o.data.transform(Matrix.Rotation(-k*q*.28,4,'Z'));ex.append(move(o,0,y+q*.3,.98))
+        for i in range(9):ex.append(prism([(0,0),(.13,0),(.30,.55),(.17,.55)],'Y',y+q*.085,y+q*.09,'yellow' if i%2 else 'black',-1.35+i*.3,0,1.46))
+        ex+=[box(.24,.42,.24,0,y+q*.3,1.6,'metal',.05),box(.17,.26,.36,-.1,y+q*.52,1.6,'metal',.06,3),box(.17,.2,.36,.12,y+q*.56,1.6,'metal',.06,3)]
         for s in(-1,1):
-            ex.append(tube([(s*.45,y+q*.08,1.72),(s*.47,y+q*.24,1.45),(s*.4,y+q*.24,1.2)],.028,'black',7))
-            for k in range(3):ex.append(box(.42,.36,.04,s*1.3,y-q*.32,1.88-.3*k,'metal',.008,1))
-            for z in(1.0,):ex.append(box(.04,.5,1.05,s*1.08,y-q*.32,1.55,'dark',.01,1))
-            ex.append(tube([(s*1.44,y-q*.05,2.2),(s*1.44,y-q*.05,3.15),(s*.95,y-q*.02,3.15),(s*.95,y-q*.02,2.2)],.022,'yellow',7))
+            for m_ in range(2):ex.append(tube([(s*(.45+.14*m_),y+q*.08,1.72),(s*(.47+.14*m_),y+q*.26,1.45),(s*(.42+.12*m_),y+q*.24,1.12)],.024,'black',7))
+            for k in range(3):ex.append(box(.42,.36,.04,s*1.3,y-q*.34,1.88-.3*k,'metal',.008,1))
+            ex.append(box(.04,.5,1.05,s*1.08,y-q*.34,1.55,'dark',.01,1))
+            if q<0:ex.append(tube([(s*1.44,y+.05,2.2),(s*1.44,y+.05,3.15),(s*.5,y+.05,3.15),(s*.5,y+.05,2.2)],.02,'yellow',7))
+            else:ex.append(tube([(s*1.38,y-.25,2.3),(s*1.44,y-.22,2.35),(s*1.44,y-.3,3.2),(s*1.32,y-.33,3.25)],.018,'yellow',7))
+    ex+=[lathe([(.105,.05),(.105,-.03),(.09,-.045),(.08,-.02),(0,0)],18,'Y',s*.8,.74,3.1,['metal','lamp'],[0,0,0,1],False) for s in(-1,1)]
     for s in(-1,1):
-        P=[(s*1.44,.9,2.2),(s*1.44,.9,3.2),(s*1.44,15.1,3.2),(s*1.44,15.1,2.2)];ex.append(tube(P,.022,'yellow',7));ex.append(tube([(s*1.44,.9,2.7),(s*1.44,15.1,2.7)],.016,'yellow',6))
-        for y in frange(2.7,15,1.77):ex.append(tube([(s*1.44,y,2.2),(s*1.44,y,3.2)],.018,'yellow',6))
-    tank=prism([(-1.32,1.0),(-1.0,.0),(1.0,0),(1.32,1.0)],'Y',7.4,13.6,'dark',0,0,.98);mod(tank,'BEVEL',width=.09,segments=3,limit_method='ANGLE');ex.append(apply(tank))
-    for s in(-1,1):ex+=[cyl(.2,2.6,'Y',s*1.24,10.5,1.35,'grey',18,.08),cyl(.06,.04,'X',s*1.26,8.0,1.7,'yellow',10)]
+        ex+=[tube([(s*1.45,.75,2.2),(s*1.45,.75,3.2),(s*1.45,13.1,3.2),(s*1.45,13.1,2.2)],.02,'yellow',7),tube([(s*1.45,.75,2.72),(s*1.45,13.1,2.72)],.013,'yellow',6)]+[tube([(s*1.45,y,2.2),(s*1.45,y,3.2)],.016,'yellow',6) for y in frange(2.5,13,1.75)]
+    tank=prism([(-1.42,.98),(-1.42,.45),(-1.05,.0),(1.05,0),(1.42,.45),(1.42,.98)],'Y',7.3,13.7,'dark',0,0,1.0);mod(tank,'BEVEL',width=.07,segments=3,limit_method='ANGLE');ex.append(apply(tank))
+    for s in(-1,1):
+        ex+=[cyl(.17,2.4,'Y',s*1.30,14.95-.0,1.55,'grey',18,.07) if False else cyl(.15,2.2,'Y',s*1.18,8.6,1.9,'grey',16,.06),cyl(.07,.05,'X',s*1.43,12.9,1.75,'yellow',12),box(.02,.5,.16,s*1.43,10.5,1.72,'steel',.004,1)]+[box(.03,.05,.95,s*1.40,y,1.5,'black',.008,1) for y in(8.2,9.7,11.3,12.8)]
     P=[('b',join(b)),('x',join(ex))]
-    for y in(2.0,3.75):
-        F=[cyl(.72,.14,'Z',0,y,4.66,'grey',30,.03),cyl(.62,.03,'Z',0,y,4.74,'black',30)]+[tube([(q*math.cos(a*math.pi/12),y+q*math.sin(a*math.pi/12),4.765) for a in range(24)],.011,'metal',4,True) for q in(.2,.41,.62)]
-        for k in range(6):a=k*math.pi/6;F.append(tube([(.62*math.cos(a),y+.62*math.sin(a),4.77),(-.62*math.cos(a),y-.62*math.sin(a),4.77)],.011,'metal',4))
+    for y in(1.65,3.05,4.4):
+        F=[cyl(.66,.1,'Z',0,y,5.0,'grey',30,.03),cyl(.58,.03,'Z',0,y,5.055,'black',30)]+[tube([(q*math.cos(a*math.pi/12),y+q*math.sin(a*math.pi/12),5.075) for a in range(24)],.011,'metal',4,True) for q in(.2,.38,.57)]
+        for k in range(6):a=k*math.pi/6;F.append(tube([(.58*math.cos(a),y+.58*math.sin(a),5.08),(-.58*math.cos(a),y-.58*math.sin(a),5.08)],.011,'metal',4))
         P.append(('d',join(F)))
-    st=box(.55,.95,.3,0,11,4.7,'dark',.05);st=boolean(st,box(.3,.65,.4,0,11,4.86,'black',0));P.append(('d',join([st]+[box(1.1,1.5,.12,0,7.2,4.64,'grey',.03),box(1.3,1.1,.16,0,13.6,4.66,'grey',.04)])))
-    H=[box(.3,.2,.08,.5,16.2,5.22,'dark',.02)]+[lathe([(0,0),(.03,0),(.035,.2),(.05,.28),(.09,.36),(.08,.36),(0,.3)],12,'Y',.4+.1*i,16.2,5.32,'metal') for i in range(3)];P.append(('d',join(H)))
+    st=box(.55,.95,.3,0,11,4.84,'dark',.05);st=boolean(st,box(.3,.65,.4,0,11,5.0,'black',0));P.append(('d',join([st]+[box(1.1,1.5,.12,0,7.2,4.80,'grey',.03),box(1.7,2.0,.12,0,14.5,5.1,'grey',.04)]+louvre_flat(1.5,1.7,10,0,14.5,5.17,'black'))))
+    H=[box(.3,.2,.08,.8,17.6,5.13,'dark',.02)]+[lathe([(0,0),(.03,0),(.035,.2),(.05,.28),(.09,.36),(.08,.36),(0,.3)],12,'Y',.7+.1*i,17.6,5.22,'metal') for i in range(3)];P.append(('d',join(H)))
     export('diesel',P)
 # ---------------------------------------------------------------- freight
 def tank():
@@ -394,6 +423,9 @@ go('commuter',lambda:emu('commuter',1.5,3.7,3.1,20,2.2,'flat',[(.62,1.1,'p2'),(3
 go('eloco',lambda:emu('eloco',1.5,3.6,3.05,15,1.8,'flat',[(1.0,1.3,'p2'),(3.02,3.1,'p2')],dict(z=(1.85,2.75),grill=[(2.6,5.6),(5.8,8.8),(9.0,12.0)]),[1.4,13.4],3.2))
 from steam import all_steam,all_rest
 from scenery import scenery
-go('scenery',scenery);go('steam',all_steam);go('tender',all_rest)
+from cabs import cabs
+from flora import flora
+go("flora",flora)
+go('cabs',cabs);go('scenery',scenery);go('steam',all_steam);go('tender',all_rest)
 go('coach',coach);go('diesel',diesel);go('tank',tank);go('flat',flat);go('boxcar',boxcar);go('mast',lineside)
 write(sys.argv[1])
