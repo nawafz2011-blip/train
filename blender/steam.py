@@ -163,10 +163,11 @@ def steam(name,n,RD,lead,defl=False,stream=False,lamp=.21):
         for s in(-1,1):
             v=[]
             for y in(sbz-.75,sbz+1.6):
-                for i in range(9):t=i/8;v.append((s*(1.44-.3*max(0,t-.45)**1.5),y+(.25*t if y<sbz else -.12*t),RB+.05+1.85*t))
+                for i in range(9):t=i/8;v.append((s*(1.44-.3*max(0,t-.45)**1.5),y+(.42*t*t if y<sbz else -.22*t*t),RB+.05+1.5*t))
             f=[(i,i+1,9+i+1,9+i) for i in range(8)];o=obj('d',v,f,'p1');mod(o,'SOLIDIFY',thickness=.03,offset=0);apply(o);h=[o]
             for y in(sbz-.2,sbz+1.1):h.append(tube([(s*1.38,y,BY+.45),(s*(sr-.02)*.85,y,BY+.5)],.022,'steel',6))
-            h.append(tube([(s*1.47,sbz+1.35,RB+.4),(s*1.52,sbz+1.35,RB+.42),(s*1.5,sbz+1.33,RB+1.35),(s*1.44,sbz+1.33,RB+1.37)],.015,'steel',6));d.append(join(h))
+            E=[tuple(o.data.vertices[i].co) for i in list(range(9))+list(range(17,8,-1))];h.append(tube(E,.02,'p3',5,True))
+            h.append(tube([(s*1.47,sbz+1.35,RB+.4),(s*1.52,sbz+1.35,RB+.42),(s*1.5,sbz+1.33,RB+1.12),(s*1.44,sbz+1.33,RB+1.14)],.015,'steel',6));d.append(join(h))
     nx,nd=len(ex),len(d)
     # cab: a hollow shell with cut windows, gutter, ribbed roof with ventilator, steps and handrails
     zf=RB-.02;outer=box(2.78,2.95,2.32,0,1.9,zf+1.16,'p1',.05,2);outer=boolean(outer,box(2.66,2.9,2.4,0,1.80,zf+1.2,'cream',0));cut=[]

@@ -118,18 +118,25 @@ def gangway(hw,h,z0,y,s):
 def coupler(y,s,z=1.5):
     return [box(.5,.12,.42,0,y,z,'dark',.03),box(.2,.5,.2,0,y+s*.2,z,'metal',.04),box(.32,.22,.32,0,y+s*.42,z,'dark',.05)]
 # ---------------------------------------------------------------- electric multiple units
+def mono(P):
+    """monotone cubic through control points"""
+    n=len(P);d=[(P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]) for i in range(n-1)];m=[d[0]]+[0 if d[i-1]*d[i]<=0 else 2*d[i-1]*d[i]/(d[i-1]+d[i]) for i in range(1,n-1)]+[d[-1]]
+    def f(x):
+        x=max(P[0][0],min(P[-1][0],x));i=max(j for j in range(n-1) if P[j][0]<=x);h=P[i+1][0]-P[i][0];t=(x-P[i][0])/h
+        return(2*t**3-3*t*t+1)*P[i][1]+(t**3-2*t*t+t)*h*m[i]+(3*t*t-2*t**3)*P[i+1][1]+(t**3-t*t)*h*m[i+1]
+    return f
 def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint=None):
     def make(nose):
         h1=h-(z0-.98);sec=section(hw,h1,sh-(z0-.98),under=.3,lean=.06);sec,rows=with_bands(sec,[(a-(z0-.98),b-(z0-.98),m) for a,b,m in bands],roof_z-(z0-.98),.34)
         H=h1;end=L+(nl if nose else 0);ident=lambda y:(lambda x,z:(x,y,z));rings=[ident(0),ident(L)]
         slope=.26
         if nose and kind=='bullet':
-            rings=[ident(0),ident(L)];N=34;zc=.52
+            rings=[ident(0),ident(L)];N=46;zc=.52;G=mono([(0,1),(.09,.99),(.155,.93),(.33,.50),(.48,.36),(.7,.21),(.87,.09),(1,0)] if nl<15 else [(0,1),(.08,.99),(.13,.93),(.255,.52),(.45,.35),(.7,.19),(.88,.075),(1,0)])
             for i in range(1,N+1):
-                q=i/N;t=1-(1-q)**1.7
-                w=max(1e-3,(1-t**2.5))**.56;top=H-(H-tip)*(t**1.32*(1-.10*math.sin(math.pi*t)));vr=max(1e-3,(1-t**16))**.5;bz=.16*t*t
+                q=i/N;t=1-(1-q)**1.35
+                w=max(1e-3,(1-t**2.5))**.56;top=tip+(H-tip)*G(t);vr=max(1e-3,(1-t**16))**.5;bz=.16*t*t
                 def fn(x,z,t=t,w=w,top=top,vr=vr,bz=bz):
-                    zz=bz+z/H*(top-bz);bump=.13*math.exp(-((t-.3)/.13)**2)*max(0,1-(x/.95)**2)*(z/H)**4;return(x*max(w,.015),L+nl*t,zc+(zz+bump-zc)*max(vr,.02))
+                    zz=bz+z/H*(top-bz);bump=0;return(x*max(w,.015),L+nl*t,zc+(zz+bump-zc)*max(vr,.02))
                 rings.append(fn)
         elif nose:
             N=18
@@ -174,22 +181,33 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
             inner=body_loft(sec,rows,rings[1:],.045,'glass')
             def shell(outline,axis,d0,d1,side,inn,**k):
                 c=prism(outline,axis,d0,d1,side,**k);i2=inn.copy();i2.data=inn.data.copy();bpy.context.scene.collection.objects.link(i2);return boolean(c,i2)
-            ya,yb=(L+nl*.17,L+nl*.49) if nl<15 else (L+nl*.13,L+nl*.40);yy=ya+.0
+            ya,yb=(L+nl*.165,L+nl*.335) if nl<15 else (L+nl*.135,L+nl*.262);yy=ya+.0
             def screen(g):
                 P=[];lo,hi=ya-g,yb+g
                 for i in range(25):
-                    a=math.pi*i/24;P.append(((.66+g)*math.copysign(abs(math.cos(a))**.7,math.cos(a)),(lo+hi)/2+0*a+(hi-lo)/2*math.sin(a)**.8))
+                    a=math.pi*i/24;P.append(((.98+g)*math.copysign(abs(math.cos(a))**.7,math.cos(a)),(lo+hi)/2+0*a+(hi-lo)/2*math.sin(a)**.8))
                 for i in range(1,24):
-                    a=math.pi+math.pi*i/24;P.append(((.98+g)*math.copysign(abs(math.cos(a))**.55,math.cos(a)),(lo+hi)/2+(hi-lo)/2*-(abs(math.sin(a))**.6)))
+                    a=math.pi+math.pi*i/24;P.append(((1.06+g)*math.copysign(abs(math.cos(a))**.55,math.cos(a)),(lo+hi)/2+(hi-lo)/2*-(abs(math.sin(a))**.6)))
                 return P
             inn2=body_loft(sec,rows,rings[1:],.014,'black')
             b=boolean(b,shell(screen(.09),'Z',1.0,4.6,'black',inn2));b=boolean(b,shell(screen(0),'Z',1.0,4.6,'black',inner))
-            # lenses and their dark surrounds: slices of the nose itself, standing a few millimetres proud
+            # wiper, cab side windows, coupler hatch seam, chin intake
             for s in(-1,1):
-                for g,off,mt in((.05,-.004,'black'),(0,-.010,'lamp')):
-                    y0=L+nl*.73;lo=lambda y:.98-.20*(y-y0)/1.0
-                    P=[(y0-.85-g,lo(y0-.85)+.05+g),(y0-.2,lo(y0-.2)+.13+g),(y0+.45,lo(y0+.45)+.10+g),(y0+.7+g,lo(y0+.7)),(y0+.4,lo(y0+.4)-.07-g),(y0-.3,lo(y0-.3)-.02-g),(y0-.85-g,lo(y0-.85)-g)]
-                    c=prism(P,'X',s*.10,s*2.2,mt);o2=body_loft(sec,rows,rings[1:],off,mt);extra.append(boolean(c,o2,'INTERSECT'))
+                yc=L+nl*(.085 if nl<15 else .062);b=boolean(b,join([prism(rrect(1.02,.60,.16,6),'X',s*(hw-.10),s*(hw+.3),'glass',0,yc,(w0+w1)/2+.10)]));b=boolean(b,ringprism(.80,1.9,.1,.022,'X',s*(hw-.12),s*(hw+.3),'black',0,yc-1.05,1.3,4))
+            # lenses and their dark surrounds: slices of the nose itself, standing a few millimetres proud
+            y0=L+nl*.70;lo=lambda y:1.02-.17*(y-y0)
+            def ell(yc,zc_,r):return [(yc+r*1.25*math.cos(k*math.pi/10),zc_+r*math.sin(k*math.pi/10)) for k in range(20)]
+            hous=[(y0-1.25,lo(y0-1.25)+.03),(y0-.6,lo(y0-.6)+.15),(y0+.1,lo(y0+.1)+.17),(y0+.65,lo(y0+.65)+.12),(y0+.92,lo(y0+.92)),(y0+.6,lo(y0+.6)-.10),(y0,lo(y0)-.10),(y0-.7,lo(y0-.7)-.05)]
+            strip=[(y0-1.05,lo(y0-1.05)+.012),(y0-.7,lo(y0-.7)-.022),(y0,lo(y0)-.066),(y0+.58,lo(y0+.58)-.066),(y0+.80,lo(y0+.80)-.0),(y0+.56,lo(y0+.56)-.038),(y0,lo(y0)-.038),(y0-.7,lo(y0-.7)+.004)]
+            for s in(-1,1):
+                for off,mt,Ps in((-.004,'black',[hous]),(-.009,'metal',[ell(y0+.36,lo(y0+.36)+.035,.078),ell(y0+.03,lo(y0+.03)+.045,.078),ell(y0-.28,lo(y0-.28)+.045,.062)]),(-.013,'lamp',[ell(y0+.36,lo(y0+.36)+.035,.056),ell(y0+.03,lo(y0+.03)+.045,.056),strip])):
+                    for P in Ps:extra.append(boolean(prism(P,'X',s*.10,s*2.2,mt),body_loft(sec,rows,rings[1:],off,mt),'INTERSECT'))
+            # snow plough and valance close the gap between nose and rails
+            pl=[(math.copysign(1,s)*hw*.90*max(0,1-t**2.5)**.56,L+nl*t) for s,ts in((-1,frange(0,.951,.05)),(1,frange(0,.951,.05)[::-1])) for t in ts]
+            o=prism(pl,'Z',-.20,.42,'dark')
+            for v in o.data.vertices:
+                if v.co.z<0:v.co.x*=.90;v.co.y-=.16*max(0,(v.co.y-L)/nl)
+            extra.append(o)
             g2=body_loft(sec,rows,rings[1:],.016,'black')
             for t0 in(.88,):b=boolean(b,shell([(-2,L+nl*t0-.011),(2,L+nl*t0-.011),(2,L+nl*t0+.011),(-2,L+nl*t0+.011)],'Z',-1,5,'black',g2))
             lampi=g2
@@ -325,6 +343,67 @@ def diesel():
     H=[box(.3,.2,.08,.8,17.6,5.13,'dark',.02)]+[lathe([(0,0),(.03,0),(.035,.2),(.05,.28),(.09,.36),(.08,.36),(0,.3)],12,'Y',.7+.1*i,17.6,5.22,'metal') for i in range(3)];P.append(('d',join(H)))
     export('diesel',P)
 # ---------------------------------------------------------------- freight
+def eloco():
+    """four-axle main-line electric: twin raked cabs, ribbed flanks, filter grilles high up, busy roof"""
+    L=16.8;W=1.5;C=L/2;ex=[];cut=[]
+    def mir(o):
+        o=o.copy();o.data=o.data.copy();bpy.context.scene.collection.objects.link(o)
+        for v in o.data.vertices:v.co.y=L-v.co.y
+        o.data.flip_normals();return o
+    half=[(C,1.42),(16.55,1.42),(16.80,1.62),(16.86,2.2),(16.78,2.62),(16.12,3.98),(15.72,4.28),(C,4.28)];P=half+[(L-y,z) for y,z in half[::-1] if y>C+.01];b=prism(P,'X',-W,W,'p1');b=slices(b,ys=(.7,1.1,1.6,2.1,L-2.1,L-1.6,L-1.1,L-.7),zs=(3.55,3.95))
+    for v in b.data.vertices:
+        d=min(v.co.y,L-v.co.y);z=v.co.z;q=max(0,(2.1-d)/2.1);v.co.x*=(1-.13*q**2)*(1-.17*max(0,(z-3.55)/.73)**1.4)
+    mod(b,'BEVEL',width=.10,segments=5,limit_method='ANGLE',angle_limit=math.radians(24));b=apply(b)
+    A=math.atan2(.66,1.36)
+    def slope(o,y=16.45,z=3.30):o.data.transform(Matrix.Translation((0,y,z))@Matrix.Rotation(A,4,'X'));return o
+    e=[slope(prism(rrect(2.50,1.36,.16,6),'Y',-.022,.6,'black'))];g=[slope(prism(rrect(1.10,.88,.10,5),'Y',-.055,.6,'glass',s*.585,0,-.12)) for s in(-1,1)]+[slope(prism(rrect(1.5,.2,.04,3),'Y',-.045,.6,'yellow',0,0,.50))]
+    for s in(-1,1):
+        g+=[prism(rrect(.86,.72,.12,5),'X',s*(W-.12),s*2,'glass',0,15.28,3.28),prism(rrect(.42,.72,.08,4),'X',s*(W-.09),s*2,'glass',0,14.12,3.28),ringprism(.72,2.2,.09,.02,'X',s*(W-.05),s*2,'black',0,14.12,2.62,4)]
+        e.append(prism(rrect(.74,.34,.12,6),'Y',16.80,17.4,'black',s*.86,0,2.08))
+    mid=[]
+    for s in(-1,1):
+        for y in(4.75,7.18,9.62,12.05):mid.append(prism(rrect(2.24,.62,.06,3),'X',s*(W-.05),s*2,'black',0,y,3.42))
+    b=boolean(b,join(e+[mir(o) for o in e]+mid));b=boolean(b,join(g+[mir(o) for o in g]));b=slices(b,ys=frange(2.6,L-2.4,.7))
+    end=[]
+    for s in(-1,1):
+        end+=[ringprism(.94,.80,.16,.04,'X',s*(W-.022),s*(W+.012),'black',0,15.28,3.28,5),box(.03,.05,.74,s*(W-.005),15.28,3.28,'black',.008,1)]
+        for d in(-.46,.46):end.append(tube([(s*1.49,14.12+d,1.75),(s*1.56,14.12+d,1.8),(s*1.56,14.12+d,3.45),(s*1.49,14.12+d,3.5)],.017,'metal',6))
+        for k in range(3):end.append(box(.26,.5,.04,s*1.34,14.12,1.36-.25*k,'metal',.008,1))
+        for d in(-.24,.24):end.append(box(.03,.03,.72,s*1.42,14.12+d,1.14,'dark',.006,1))
+        # light cluster: main beam, dipped, red marker, chrome bezels
+        for q,m,rr in((-.2,'lamp',.105),(.03,'lamp',.085),(.22,'tail',.06)):end.append(lathe([(rr+.02,-.03),(rr+.022,.02),(rr+.004,.03),(rr-.01,.01),(0,.025)],20,'Y',s*(.86+q),16.80,2.08,['metal','metal',m],[0,0,0,2],False))
+        end.append(slope(tube([(s*.12,.05,-.62),(s*.42,.05,-.25),(s*.50,.05,.12)],.011,'black',5)));end.append(slope(tube([(s*.38,.04,-.2),(s*.62,.045,.2)],.009,'black',4)))
+        end+=[tube([(s*1.40,15.75,3.5),(s*1.72,15.86,3.5),(s*1.72,15.86,3.1)],.014,'dark',6),box(.05,.18,.42,s*1.73,15.86,3.28,'black',.02)]
+        # buffers and end rails
+        end.append(lathe([(0,0),(.19,0),(.19,.05),(.14,.07),(.12,.32),(.09,.33),(.09,.42),(.25,.44),(.27,.47),(.25,.5),(0,.525)],24,'Y',s*.88,16.84,1.52,['dark','metal'],[0]*4+[1]*6))
+        end.append(tube([(s*1.18,16.74,2.42),(s*1.18,16.94,2.44),(s*.35,16.98,2.44),(s*.35,16.78,2.42)],.016,'metal',6))
+        for k in(0,1):end.append(tube([(s*(.36+.15*k),16.86,1.5),(s*(.38+.15*k),17.05,1.3),(s*(.34+.14*k),17.0,1.02)],.024,'black',7))
+        # wrap of the light colour round the cab
+        end.append(prism([(13.45,1.50),(15.6,1.50),(15.6,1.98),(14.75,1.98),(13.15,3.02),(12.55,3.02)],'X',s*(W-.004),s*(W+.006),'p2')) if False else None
+    end+=[box(2.72,.24,.32,0,16.74,1.40,'dark',.06,3),box(.30,.3,.22,0,17.0,1.5,'metal',.05,3),tube([(0,17.05,1.52),(0,17.28,1.52),(0,17.34,1.44),(0,17.28,1.36)],.035,'metal',8)]
+    for k in(-1,1):o=prism([(0,0),(k*1.28,0),(k*1.2,.42),(0,.5)],'Y',-.035,.035,'dark');o.data.transform(Matrix.Rotation(-k*.25,4,'Z'));end.append(move(o,0,16.98,.98))
+    end+=[lathe([(.10,-.1),(.10,.05),(.085,.06),(.08,.02),(0,0)],18,'Y',0,16.02,4.20,['metal','lamp'],[0,0,0,1],False),box(.34,.42,.2,0,15.8,4.24,'dark',.05,3)]
+    end=[o for o in end if o];ex+=end+[mir(o) for o in end]
+    # flanks: pressed ribs, filter slats, livery band, sole bar
+    for s in(-1,1):
+        for i in range(6):ex.append(box(.022,8.9,.05,s*(W+.004),C,2.18+.13*i,'p1',.01,2))
+        for y in(4.75,7.18,9.62,12.05):ex+=louvre(2.18,.56,8,'X',0,s*(W-.026),y,3.42,'grey',s);ex.append(ringprism(2.32,.70,.08,.035,'X',s*(W-.02),s*(W+.014),'metal',0,y,3.42,3))
+        ex+=[prism([(3.05,1.60),(L-3.05,1.60),(L-3.05,1.98),(3.05,1.98)],'X',s*(W-.004),s*(W+.007),'p2'),box(.05,L-1.6,.15,s*(W-.02),C,1.40,'dark',.015,1)]
+        for y in(5.9,8.4,10.9):ex.append(box(.02,.7,.4,s*(W-.10),y,1.12,'grey',.01,1))
+    b=slices(b,zs=(1.60,1.98,2.92,3.0));paint(b,lambda c,n,m:'p2' if m=='p1' and (1.6<c.z<1.98 or (2.92<c.z<3.0 and abs(n.x)>.5)) else None)
+    # underframe: transformer, compressors, reservoirs, sand pipes
+    ex+=[box(2.3,L-1.2,.18,0,C,1.42,'dark',.03),box(2.5,4.2,.68,0,C,1.05,'black',.07,3)]+[box(.05,.05,.6,s*1.25,C-1.9+.38*i,1.05,'dark',.01,1) for s in(-1,1) for i in range(11)]
+    for s in(-1,1):ex+=[cyl(.17,1.0,'Y',s*1.0,5.65,1.12,'grey',16,.05),cyl(.17,1.0,'Y',s*1.0,L-5.65,1.12,'grey',16,.05)]
+    P2=[('b',b),('x',join(ex))]
+    # roof: raised pods with side louvres, busbar on insulators, breaker, resistor vents, horns
+    R=[]
+    for y,l in((6.2,2.5),(8.4,1.5),(10.6,2.5)):
+        o=prism([(-1.12,0),(1.12,0),(.98,.24),(-.98,.24)],'Y',y-l/2,y+l/2,'roof',0,0,4.24);mod(o,'BEVEL',width=.04,segments=3,limit_method='ANGLE');q=[apply(o)];n=int(l/.42)
+        for i in range(n):q.append(box(1.5,.24,.03,0,y-l/2+.3+i*(l-.6)/max(1,n-1),4.485,'dark',.008,1))
+        P2.append(('d',join(q)))
+    for y in(4.35,7.5,9.3,12.45):R+=[lathe([(0,0),(.05,0),(.085,.03),(.05,.06),(.085,.09),(.05,.12),(.085,.15),(.05,.18),(.03,.24),(0,.24)],12,'Z',.62,y,4.48 if 4.95<y<11.85 else 4.26,'yellow' if False else 'metal')]
+    R+=[tube([(.62,4.35,4.5),(.62,4.9,4.72),(.62,11.9,4.72),(.62,12.45,4.5)],.022,'copper',7),box(.4,.9,.22,-.55,4.45,4.36,'dark',.03),box(.4,.9,.22,-.55,12.35,4.36,'dark',.03)]+[lathe([(0,0),(.03,0),(.035,.2),(.05,.28),(.085,.36),(0,.3)],12,'Y',-.35-.1*i,14.9,4.36,'metal') for i in range(2)]
+    ex2=join(R);P2.append(('x',ex2));export('eloco_head',P2);export('eloco_panto',[('d',pantograph(0,0))])
 def tank():
     b=lathe([(0,-6.45),(.55,-6.38),(.95,-6.2),(1.2,-5.93),(1.3,-5.6),(1.3,5.6),(1.2,5.93),(.95,6.2),(.55,6.38),(0,6.45)],40,'Y',0,7.6,3.12,'p1');b=dentable(b,14,.45)
     ex=[box(.42,15,.3,0,7.6,1.62,'dark',.03)]+[box(.16,15,.24,s*1.05,7.6,1.7,'dark',.02) for s in(-1,1)]
@@ -420,7 +499,7 @@ go('bog',lambda:(export('bog25',bogie(.46,2.5,2)),export('bog22',bogie(.46,2.2,2
 go('hsr',lambda:emu('hsr',1.62,3.45,2.75,25,12,'bullet',[(1.05,1.32,'p2'),(1.36,1.43,'p3')],dict(z=(1.72,2.5),pitch=1.95,w=1.5),[1.95,23.05],2.98,tip=1.2))
 go('super',lambda:emu('super',1.55,3.3,2.65,24,18,'bullet',[(.98,1.2,'p2'),(1.25,1.31,'p3')],dict(z=(1.66,2.34),pitch=1.5,w=1.05),[1.9,22.1],2.86,tip=1.0))
 go('commuter',lambda:emu('commuter',1.5,3.7,3.1,20,2.2,'flat',[(.62,1.1,'p2'),(3.2,3.32,'p2')],dict(z=(1.62,2.72),pitch=2.6,w=2.2),[3.6,10,16.4],3.36,doorpaint='p3'))
-go('eloco',lambda:emu('eloco',1.5,3.6,3.05,15,1.8,'flat',[(1.0,1.3,'p2'),(3.02,3.1,'p2')],dict(z=(1.85,2.75),grill=[(2.6,5.6),(5.8,8.8),(9.0,12.0)]),[1.4,13.4],3.2))
+go('eloco',eloco)
 from steam import all_steam,all_rest
 from scenery import scenery
 from cabs import cabs
