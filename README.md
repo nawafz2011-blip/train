@@ -22,7 +22,7 @@
 
 اللعبة تحتاج هذي جنب بعض: `index.html` و`three.module.js` و`models.js` ومجلد `tex/`. عشان تشغلها على جهازك استخدم سيرفر محلي مثل `python3 -m http.server`.
 
-خامات الأرض والحصى والصخر في `tex/` من [Poly Haven](https://polyhaven.com) برخصة CC0.
+خامات الأرض والحصى والصخر وجذع النخل، وصور العشب والشجيرات (`plants.webp` و`leaf.webp`)، في `tex/` من [Poly Haven](https://polyhaven.com) برخصة CC0. النخلة والسعفة تصميم أصلي (`blender/flora.py` و`blender/plants.py`).
 
 ## التحكم
 

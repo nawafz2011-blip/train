@@ -16,15 +16,28 @@ def tree(name,h):
         t=(x,z,y);o=random.uniform(.55,1.0);b=Vector((.0,.02,h*o));e=Vector(t);m=(b+e)/2+Vector((x*.12,z*.12,-.12));L.append(limb([b,b.lerp(m,.5),m,e],[.12,.095,.075,.03],5))
         for k in range(2):s=m.lerp(e,.3+.3*k);L.append(limb([s,s+Vector((random.uniform(-.8,.8),random.uniform(-.8,.8),random.uniform(.3,.9)))],[.04,.015],4))
     export(name,[('b',join(L))],60,0)
-def palm():
-    P=[];R=[];N=26
-    for i in range(N+1):
-        t=i/N;z=7.15*t-.25*(1-t);x=.75*t*t
-        P+=[(x,0,z),(x+.004,0,z+7.15/N*.72)];r=.17+.13*(1-t)**2.2+(.10*max(0,1-t*9));R+=[r+.028,r-.006]
-    L=[limb(P,R,9)]
-    for i in range(14):
-        a=i*2.4;z=6.55+.045*i;x=.75*(z/7.15)**2;L.append(limb([(x+.13*math.cos(a),.13*math.sin(a),z),(x+.30*math.cos(a),.30*math.sin(a),z+.26)],[.075,.035],4))
-    export('palmT',[('b',join(L))],50,0)
+def palm(name,H,bend):
+    """date palm: trunk wrapped in cut leaf bases, set in the same spiral the leaves grow in"""
+    random.seed(4);cx=lambda z:bend*(max(0,z)/H)**2
+    P=[];R=[]
+    for i in range(9):t=i/8;z=H*t-.3*(1-t);P.append((cx(z),0,z));R.append(.205+.10*max(0,1-t*7)-.02*t+.035*max(0,t*6-5))
+    L=[limb(P,R,8)];n=int(H*15);v=[];f=[]
+    for i in range(n):
+        t=(i+.5)/n;z=.12+(H-.05)*t;a=i*2.39996;r=.185-.015*t;c,s=math.cos(a),math.sin(a);k=random.uniform(.85,1.2)*(1.25 if t>.86 else 1);w=.125*k;h=.23*k;out=.085*k*(1.9 if t>.9 else 1)
+        o=Vector((cx(z),0,z));e=Vector((c,s,0));q=Vector((-s,c,0));u=Vector((0,0,1));b=len(v)
+        v+=[tuple(o+e*r+q*w-u*h*.45),tuple(o+e*r-q*w-u*h*.45),tuple(o+e*(r+out)+q*w*.55+u*h*.5),tuple(o+e*(r+out)-q*w*.55+u*h*.5),tuple(o+e*(r-.02)+q*w*.7+u*h*.62),tuple(o+e*(r-.02)-q*w*.7+u*h*.62)]
+        f+=[(b,b+2,b+3,b+1),(b+2,b+4,b+5,b+3),(b,b+4,b+2),(b+1,b+3,b+5)]
+    L.append(obj('boots',v,f,'p1'));export(name,[('b',join(L))],35,.5)
+def dates():
+    """six hanging bunches: pale stalk, spray of strands, fruit"""
+    random.seed(9);S=[];F=[]
+    for i in range(6):
+        a=i*1.047+random.uniform(-.2,.2);c,s=math.cos(a),math.sin(a);l=random.uniform(.55,.8);e=Vector((c*(.35+l*.6),s*(.35+l*.6),.02));S.append(limb([(c*.1,s*.1,.10),(c*.45,s*.45,.28),tuple(e)],[.028,.024,.016],4))
+        for k in range(7):
+            d=Vector((random.gauss(0,.085),random.gauss(0,.085),0));z=random.uniform(.28,.62);S.append(limb([tuple(e),tuple(e+d*.9+Vector((0,0,-z)))],[.006,.004],3))
+            for j in range(4):
+                p=e+d*(.35+.13*j)+Vector((random.gauss(0,.022),random.gauss(0,.022),-z*(.36+.15*j)));r=.043;v=[(p.x+r,p.y,p.z),(p.x,p.y+r,p.z),(p.x-r,p.y,p.z),(p.x,p.y-r,p.z),(p.x,p.y,p.z+r*1.4),(p.x,p.y,p.z-r*1.4)];F.append(obj('d',v,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(1,0,5),(2,1,5),(3,2,5),(0,3,5)],'p2'))
+    export('dates',[('b',join(S+F))],80,0)
 def boulder(name,seed):
     random.seed(seed);bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=4,radius=1)
     pl=[]
@@ -46,4 +59,4 @@ def street():
     export('awn',[('b',join(L))],30,0)
     export('acw',[('b',join([box(.85,.34,.6,0,-.24,0,'grey',.03,1),cyl(.22,.02,'Y',-.12,-.42,0,'black',12,0),box(.05,.3,.05,-.3,-.15,-.34,'dark',0),box(.05,.3,.05,.3,-.15,-.34,'dark',0)]))],30,0)
 def flora():
-    tree('treeA',3.3);tree('treeB',3.6);palm();boulder('rockA',5);boulder('rockB',11);street()
+    tree('treeA',3.3);tree('treeB',3.6);palm('palmT',8.4,.55);palm('palmS',4.6,.12);dates();boulder('rockA',5);boulder('rockB',11);street()
