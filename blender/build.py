@@ -392,5 +392,8 @@ go('hsr',lambda:emu('hsr',1.62,3.45,2.75,25,12,'bullet',[(1.05,1.32,'p2'),(1.36,
 go('super',lambda:emu('super',1.55,3.3,2.65,24,18,'bullet',[(.98,1.2,'p2'),(1.25,1.31,'p3')],dict(z=(1.66,2.34),pitch=1.5,w=1.05),[1.9,22.1],2.86,tip=1.0))
 go('commuter',lambda:emu('commuter',1.5,3.7,3.1,20,2.2,'flat',[(.62,1.1,'p2'),(3.2,3.32,'p2')],dict(z=(1.62,2.72),pitch=2.6,w=2.2),[3.6,10,16.4],3.36,doorpaint='p3'))
 go('eloco',lambda:emu('eloco',1.5,3.6,3.05,15,1.8,'flat',[(1.0,1.3,'p2'),(3.02,3.1,'p2')],dict(z=(1.85,2.75),grill=[(2.6,5.6),(5.8,8.8),(9.0,12.0)]),[1.4,13.4],3.2))
+from steam import all_steam,all_rest
+from scenery import scenery
+go('scenery',scenery);go('steam',all_steam);go('tender',all_rest)
 go('coach',coach);go('diesel',diesel);go('tank',tank);go('flat',flat);go('boxcar',boxcar);go('mast',lineside)
 write(sys.argv[1])

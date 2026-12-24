@@ -20,7 +20,9 @@
 
 القطارات والعجلات والأعمدة مصممة في Blender بكود في مجلد `blender/`. عشان تبنيها من جديد: `pip install bpy numpy` ثم `blender/make.sh`، ويطلع الملف `models.js`.
 
-اللعبة تحتاج الملفات الثلاثة جنب بعض: `index.html` و`three.module.js` و`models.js`. عشان تشغلها على جهازك استخدم سيرفر محلي مثل `python3 -m http.server`.
+اللعبة تحتاج هذي جنب بعض: `index.html` و`three.module.js` و`models.js` ومجلد `tex/`. عشان تشغلها على جهازك استخدم سيرفر محلي مثل `python3 -m http.server`.
+
+خامات الأرض والحصى والصخر في `tex/` من [Poly Haven](https://polyhaven.com) برخصة CC0.
 
 ## التحكم
 

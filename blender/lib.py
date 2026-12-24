@@ -31,7 +31,7 @@ def box(sx,sy,sz,x,y,z,m='dark',bevel=.02,seg=2,rot=None):
     if bevel: mod(o,'BEVEL',width=min(bevel,.49*min(sx,sy,sz)),segments=seg,limit_method='NONE');apply(o)
     if rot: o.data.transform(Matrix.Rotation(rot[1],4,rot[0]))
     o.data.transform(Matrix.Translation((x,y,z)));return o
-def lathe(profile,n,axis,x,y,z,m='metal',mats=None):
+def lathe(profile,n,axis,x,y,z,m='metal',mats=None,cap=True):
     """profile: (r, along axis) list"""
     v=[];f=[];fm=[];P=len(profile)
     for r,h in profile:
@@ -39,8 +39,8 @@ def lathe(profile,n,axis,x,y,z,m='metal',mats=None):
             a=2*math.pi*i/n;v.append((h,r*math.cos(a),r*math.sin(a)) if axis=='X' else (r*math.cos(a),h,r*math.sin(a)) if axis=='Y' else (r*math.cos(a),r*math.sin(a),h))
     for j in range(P-1):
         for i in range(n): f.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i));fm.append(mats[j] if mats else 0)
-    if profile[0][0]>1e-4: f.append(tuple(range(n)));fm.append(0)
-    if profile[-1][0]>1e-4: f.append(tuple((P-1)*n+i for i in range(n)));fm.append(0)
+    if cap and profile[0][0]>1e-4: f.append(tuple(range(n)));fm.append(0)
+    if cap and profile[-1][0]>1e-4: f.append(tuple((P-1)*n+i for i in range(n)));fm.append(0)
     o=obj('l',v,f,m,fm);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5);bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bm.to_mesh(o.data);bm.free()
     o.data.transform(Matrix.Translation((x,y,z)));return o
 def cyl(r,h,axis,x,y,z,m='metal',n=20,bevel=.012):
