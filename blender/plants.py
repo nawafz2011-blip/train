@@ -18,8 +18,8 @@ def load(n):
             b=next((x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED'),None)
             if b:b.inputs['Specular IOR Level'].default_value=.15
             # leaf cut-outs are separate files next to the glTF textures
-            al=[q for q in os.listdir(T) if 'lpha' in q];al=[q for q in al if ('leaves' in q.lower())==('leaves' in m.name)] or ([] if 'twigs' in m.name else al if len(al)==1 else [])
-            if b and al and m.name.startswith(n) and not m.name.endswith('twigs'):
+            al=[q for q in os.listdir(T) if 'lpha' in q];pre=[q for q in al if q.split('_')[0] in('twigs','leaves')];al=[q for q in pre if q.split('_')[0] in m.name] if pre else al if not m.name.endswith('twigs') else []
+            if b and al and m.name.startswith(n):
                 t=m.node_tree.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(os.path.abspath(f'{T}/{al[0]}'));t.image.colorspace_settings.name='Non-Color'
                 for l in list(b.inputs['Alpha'].links):m.node_tree.links.remove(l)
                 m.node_tree.links.new(t.outputs['Color'],b.inputs['Alpha'])
@@ -74,7 +74,12 @@ def leaf():
     for i in range(15):
         a=i*2.4;me=random.choice(P);r=.02+.30*math.sqrt(i/15);o=put(me,0,0,0,1,0);o.matrix_world=Matrix.Translation((r*math.cos(a),r*math.sin(a),-.03*i))@Matrix.Rotation(a-math.pi/2,4,'Z')@Matrix.Rotation(math.radians(-68),4,'X')@Matrix.Rotation(random.random()*6,4,'Z')@Matrix.Scale(random.uniform(.9,1.15),4)
     shoot('leaf')
-J={'leaf':leaf,'g1':lambda:clump('g1',[('grass_medium_02',['_d','_e','_c']),('grass_medium_01',['tall'])],3,34,.33,1.0,1.9),
+def whole(n,src,key,rz,w,h,size,up=False):
+    reset(w,h,size,0,0 if up else size*h/w/2-.05 if w>=h else size/2-.05,up);bpy.context.scene.cycles.samples=24;M=load(src);me=next(M[q] for q in M if q.startswith(key))
+    if up:bpy.context.scene.camera.location.z=20
+    put(me,0,0,0,1,rz);shoot(n)
+F='fir_sapling_medium'
+J={'fa':lambda:whole('fa',F,F+'_a',0,512,1024,10.4),'fb':lambda:whole('fb',F,F+'_a',math.pi/2,512,1024,10.4),'fc':lambda:whole('fc',F,F+'_b',.6,512,1024,9.2),'ft':lambda:whole('ft',F,F+'_a',0,512,512,5.5,True),'bt':lambda:whole('bt','tree_small_02','tree_small_02',.5,512,512,4.9),'leaf':leaf,'g1':lambda:clump('g1',[('grass_medium_02',['_d','_e','_c']),('grass_medium_01',['tall'])],3,34,.33,1.0,1.9),
  'g2':lambda:clump('g2',[('grass_medium_01',['tall','mid']),('grass_medium_02',['_e'])],8,46,.40,.9,1.8),
  'g3':lambda:clump('g3',[('grass_medium_02',['_e','_d'])],12,15,.16,1.4,2.2),
  's1':lambda:shrub('s1','wild_rooibos_bush','wild_rooibos_bush_a',.92),'s2':lambda:shrub('s2','shrub_02','shrub_02_b',1.6),'s3':lambda:shrub('s3','searsia_lucida','searsia_lucida_c',1.9),'s4':lambda:shrub('s4','wild_rooibos_bush','wild_rooibos_bush_b',.66),
