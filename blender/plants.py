@@ -2,7 +2,7 @@
 # usage: python3 plants.py <folder with the glTF downloads> <out folder> [cell...]
 import bpy,sys,math,random,os
 from mathutils import Matrix,Vector
-SRC,OUT=sys.argv[1:3];only=sys.argv[3:]
+SRC,OUT=(sys.argv[1:3]+['','.'])[:2];only=sys.argv[3:]
 def reset(w,h,sx,cx,cz,up=False):
     bpy.ops.wm.read_factory_settings(use_empty=True);s=bpy.context.scene;s.render.engine='CYCLES';s.cycles.device='CPU';s.cycles.samples=40;s.cycles.use_denoising=False;s.cycles.transparent_max_bounces=24;s.cycles.max_bounces=6
     s.render.film_transparent=True;s.render.resolution_x=w;s.render.resolution_y=h;s.render.image_settings.file_format='PNG';s.render.image_settings.color_mode='RGBA';s.view_settings.view_transform='Standard'
@@ -84,5 +84,6 @@ J={'fa':lambda:whole('fa',F,F+'_a',0,512,1024,10.4),'fb':lambda:whole('fb',F,F+'
  'g3':lambda:clump('g3',[('grass_medium_02',['_e','_d'])],12,15,.16,1.4,2.2),
  's1':lambda:shrub('s1','wild_rooibos_bush','wild_rooibos_bush_a',.92),'s2':lambda:shrub('s2','shrub_02','shrub_02_b',1.6),'s3':lambda:shrub('s3','searsia_lucida','searsia_lucida_c',1.9),'s4':lambda:shrub('s4','wild_rooibos_bush','wild_rooibos_bush_b',.66),
  'frond':frond}
-for k in J:
-    if not only or k in only:J[k]()
+if __name__=='__main__':
+    for k in J:
+        if not only or k in only:J[k]()
