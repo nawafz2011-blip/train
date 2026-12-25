@@ -125,16 +125,17 @@ def mono(P):
         x=max(P[0][0],min(P[-1][0],x));i=max(j for j in range(n-1) if P[j][0]<=x);h=P[i+1][0]-P[i][0];t=(x-P[i][0])/h
         return(2*t**3-3*t*t+1)*P[i][1]+(t**3-2*t*t+t)*h*m[i]+(3*t*t-2*t**3)*P[i+1][1]+(t**3-t*t)*h*m[i+1]
     return f
-def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint=None):
+def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint=None,opt={}):
     def make(nose):
         h1=h-(z0-.98);sec=section(hw,h1,sh-(z0-.98),under=.3,lean=.06);sec,rows=with_bands(sec,[(a-(z0-.98),b-(z0-.98),m) for a,b,m in bands],roof_z-(z0-.98),.34)
         H=h1;end=L+(nl if nose else 0);ident=lambda y:(lambda x,z:(x,y,z));rings=[ident(0),ident(L)]
-        slope=.26
+        slope=opt.get('slope',.26)
         if nose and kind=='bullet':
             rings=[ident(0),ident(L)];N=46;zc=.52;G=mono([(0,1),(.09,.99),(.155,.93),(.33,.50),(.48,.36),(.7,.21),(.87,.09),(1,0)] if nl<15 else [(0,1),(.08,.99),(.13,.93),(.255,.52),(.45,.35),(.7,.19),(.88,.075),(1,0)])
+            if 'G' in opt:G=mono(opt['G'])
             for i in range(1,N+1):
                 q=i/N;t=1-(1-q)**1.35
-                w=max(1e-3,(1-t**2.5))**.56;top=tip+(H-tip)*G(t);vr=max(1e-3,(1-t**16))**.5;bz=.16*t*t
+                w=max(1e-3,(1-t**opt.get('we',2.5)))**opt.get('wp',.56);top=tip+(H-tip)*G(t);vr=max(1e-3,(1-t**16))**.5;bz=.16*t*t
                 def fn(x,z,t=t,w=w,top=top,vr=vr,bz=bz):
                     zz=bz+z/H*(top-bz);bump=0;return(x*max(w,.015),L+nl*t,zc+(zz+bump-zc)*max(vr,.02))
                 rings.append(fn)
@@ -145,6 +146,7 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
                 def fn(x,z,t=t,w=w,k=k,top=top):zz=z/H*top;zz=H*.45+(zz-H*.45)*k;return(x*w*k,L+nl*t-max(0,zz-.95)*slope*t*t,zz)
                 rings.append(fn)
         b=body_loft(sec,rows,rings);cz=lambda z:z-(z0-.98)
+        nf=opt.get('G');
         # ribbon + windows
         w0,w1=cz(win['z'][0]),cz(win['z'][1]);cut=[];loco='grill' in win
         free=[(1.25,L-1.25)]
@@ -155,10 +157,14 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
             if y-.75-a>1.2:spans.append((a,y-.75))
             a=y+.75
         if L-edge-a>1.2:spans.append((a,L-edge))
+        if 'inner' in opt:spans=[q for q in spans if q[0]>edge+.1 and q[1]<L-edge-.1]
+        if 'win2' in opt:
+            u=opt['win2'];uz=(cz(u['z'][0]),cz(u['z'][1]));uh=hw-.06*(1 if uz[1]>sh*.7 else .7);up=[]
+            for s in(-1,1):cut.append(prism(rrect(L-1.1,uz[1]-uz[0]+.2,.13,5),'X',s*(uh-.03),s*(hw+.3),'black',0,L/2,sum(uz)/2));n=round((L-1.5)/u['pitch']);p=(L-1.5)/n;up+=[prism(rrect(u['w'],uz[1]-uz[0],.11,4),'X',s*(uh-.085),s*(hw+.3),'glass',0,.75+p*(i+.5),sum(uz)/2) for i in range(n)]
         for s in(-1,1):
             if doorpaint:cut+=[prism(rrect(1.22,2.16,.1,4),'X',s*(hw-.05),s*(hw+.3),doorpaint,0,y,1.42) for y in dd]
             for a,c in(win['grill'] if loco else spans):cut.append(prism(rrect(c-a-.14,w1-w0+.2,.13,5),'X',s*(hw-.022-.06*.7),s*(hw+.3),'black',0,(a+c)/2,(w0+w1)/2))
-        b=boolean(b,join(cut));cut=[]
+        b=boolean(b,join(cut));cut=up if 'win2' in opt else []
         for s in(-1,1):
             for a,c in([] if loco else spans):
                 n=max(1,round((c-a-.3)/win['pitch']));p=(c-a-.3)/n
@@ -218,16 +224,21 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
             def shear(o):
                 for v in o.data.vertices:v.co.y-=max(0,v.co.z-.95)*slope
                 return o
-            f0=L+nl;zt=cz(sh)*.985
-            b=boolean(b,shear(prism(rrect(hw*1.72,zt-1.2,.2,6),'Y',f0-.02,f0+1.2,'black',0,0,(zt+1.2)/2)))
-            z1=1.36;b=boolean(b,shear(prism(rrect(hw*1.58,zt-z1-.36,.15,6),'Y',f0-.075,f0+1.2,'glass',0,0,(zt-.36+z1)/2+.02)))
-            b=boolean(b,shear(prism(rrect(1.2,.2,.04,3),'Y',f0-.05,f0+1.2,'yellow',0,0,zt-.17)))
-            for s in(-1,1):extra.append(shear(prism(rrect(.52,.23,.1,6),'Y',f0-.08,f0+.006,'black',s*(hw*.62),0,.86)))
+            f0=L+nl;zt=cz(sh)*opt.get('zt',.985);z1=opt.get('z1',1.36);wn=1-.07-opt.get('dw',0)
+            b=boolean(b,shear(prism(rrect(hw*1.72,zt-z1+.16,.24,7),'Y',f0-.02,f0+1.2,'black',0,0,(zt+z1-.16)/2)))
+            sg=opt.get('sign',True);b=boolean(b,shear(prism(rrect(hw*1.60,zt-z1-(.36 if sg else .10),.18,7),'Y',f0-.075,f0+1.2,'glass',0,0,(zt-(.36 if sg else .10)+z1)/2+.02)))
+            if sg:b=boolean(b,shear(prism(rrect(1.2,.2,.04,3),'Y',f0-.05,f0+1.2,'yellow',0,0,zt-.17)))
+            lz=opt.get('lz',.90);b=boolean(b,join([shear(prism([(s*hw*.36,lz-.10),(s*hw*.84,lz-.04),(s*hw*.86,lz+.17),(s*hw*.70,lz+.15),(s*hw*.36,lz+.02)][::s],'Y',f0-.07,f0+1.2,'black')) for s in(-1,1)]))
             for s in(-1,1):
-                for d in(-.11,.11):extra.append(lathe([(0,.0),(.075,.0),(.085,.02),(.07,.045),(0,.055)],16,'Y',s*hw*.62+d,f0-.012,.86,'lamp'))
-                extra.append(shear(box(.028,.02,.62,s*.32,f0-.05,1.68,'dark',.004,1,('Y',-s*.45))));extra.append(shear(cyl(.03,.05,'Y',s*.18,f0-.04,1.4,'dark',8)))
-                extra+=[tube([(s*(hw*.93),f0-.55,1.62),(s*(hw+.22),f0-.42,1.66),(s*(hw+.22),f0-.42,1.45)],.016,'dark',6),box(.05,.16,.32,s*(hw+.23),f0-.42,1.5,'black',.02)]
-            extra+=[box(hw*1.5,.22,.34,0,f0-.02,.16,'dark',.06),box(hw*1.62,.06,.05,0,f0+.02,.42,'dark',.015)]+coupler(f0+.0,1,.36)
+                for d,r in((.0,.062),(.17,.062)):extra.append(shear(lathe([(0,.0),(r,.0),(r+.012,.02),(r-.005,.045),(0,.05)],16,'Y',s*(hw*.60+d),f0-.068,lz+.035,['lamp','metal'],[0,1,1,0])))
+                extra.append(shear(tube([(s*hw*.38,f0-.045,lz-.03),(s*hw*.55,f0-.045,lz+.115),(s*hw*.83,f0-.045,lz+.145)],.013,'lamp',6)));extra.append(shear(box(.05,.03,.09,s*hw*.42,f0-.055,lz-.045,'tail',.01,1)))
+                extra.append(shear(box(.028,.02,.66,s*.32,f0-.05,z1+.34,'dark',.004,1,('Y',-s*.45))));extra.append(shear(cyl(.03,.05,'Y',s*.18,f0-.04,z1+.03,'dark',8)))
+                extra+=[box(.20,.10,.08,s*(hw+.07),L+.30,cz(sh)*.9,'black',.03,3),lathe([(0,0),(.028,0),(.028,.02),(0,.025)],10,'Y',s*(hw+.13),L+.35,cz(sh)*.9,'glass')]
+                extra.append(shear(box(.022,.015,.46,s*hw*.30,f0-.004,.62,'black',.003,1)))
+            for z in(.42,.58):extra.append(shear(box(hw*1.25,.015,.02,0,f0-.004,z,'black',.003,1)))
+            extra+=[box(hw*1.5,.22,.34,0,f0-.02,.16,'dark',.06),box(hw*1.62,.06,.05,0,f0+.02,.42,'dark',.015)]
+            for k in(-1,1):o=prism([(0,0),(k*hw*.84,0),(k*hw*.80,.30),(0,.38)],'Y',-.03,.03,'dark');o.data.transform(Matrix.Rotation(-k*.22,4,'Z'));extra.append(move(o,0,f0+.12,-.16))
+            extra+=coupler(f0+.05,1,.36)
         # roof equipment, underframe, ends
         extra+=[box(hw*1.5,L-6.2,.42,0,L/2,.22,'dark',.05)]
         for y in frange(5.4,L-5,2.6):extra.append(box(hw*1.55,1.5,.3,0,y+.6,-.02,'black',.05))
@@ -238,7 +249,7 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
         P=[('b',b),('x',ex)]
         for y in((L*.3,) if nose else (L*.24,L*.76)):P.append(('d',ac_unit(y,z0+H-.05,hw*1.05)))
         return P
-    export(name+'_head',make(True));export(name+'_mid',make(False));export(name+'_panto',[('d',pantograph(0,0))])
+    export(name+'_head',make(True));export(name+'_mid',make(False));pg=pantograph(0,0);pg.data.transform(Matrix.Scale(opt.get('ps',1),4,(0,0,1)));export(name+'_panto',[('d',pg)])
 # ---------------------------------------------------------------- passenger coach
 def coach():
     L=17;hw,h,sh=1.45,3.2,2.72;z0=1.3;sec=section(hw,h,sh,under=.12,lean=.03,ex=2.1);sec,rows=with_bands(sec,[(.98,1.05,'p2'),(2.12,2.19,'p2')],2.66,.3)
@@ -260,6 +271,13 @@ def coach():
     ex+=[box(2.3,1.9,.55,0,6.3,-.2,'black',.05),box(2.1,1.3,.5,0,9.9,-.18,'dark',.05),box(2.2,.9,.42,0,11.7,-.15,'grey',.05),cyl(.24,1.7,'Y',-.7,8.3,-.18,'dark',18,.06),cyl(.24,1.7,'Y',.7,8.3,-.18,'dark',18,.06)]
     for s in(-1,1):ex+=louvre(1.7,.36,5,'X',0,s*1.155,6.3,-.2,'dark',s)
     ex+=[box(.045,L-.4,.035,s*.98,L/2,h-.17,'roof',.01,1) for s in(-1,1)]
+    for s in(-1,1):
+        ex+=[box(.012,L-2.6,.02,s*(hw+.0),L/2,z,'p1',.004,1) for z in(.55,.62,2.42)]+[box(.03,1.7,.17,s*(hw-.012),L/2,2.32,'plate',.01,1)]
+        ex+=[box(.42,1.5,.46,s*.82,13.0,-.2,'grey',.03),box(.03,.03,.40,s*1.04,12.7,-.2,'black',0),box(.03,.03,.40,s*1.04,13.3,-.2,'black',0),cyl(.03,L-6.4,'Y',s*.98,L/2,.10,'metal',6)]
+        for y in(3.75,4.2,4.65):ex.append(cyl(.12,.3,'X',s*.85,y,-.06,'dark',12))
+    for y in frange(1.1,L-.5,1.48):ex.append(tube([(x,y,z+.002) for x,z in sec if z>2.70],.013,'roof',4))
+    for y,q in((0,-1),(L,1)):
+        for k in range(8):ex.append(box(.34,.03,.02,-1.12,y+q*.05,.42+.3*k,'metal',.004,1))
     P=[('b',move(dentable(b,L,.55),0,0,z0)),('x',move(join(ex),0,0,z0))]
     for i,y in enumerate((2.6,5.55,8.5,11.45,14.4)):P.append(('d',lathe([(0,0),(.2,0),(.2,.05),(.3,.06),(.31,.11),(.2,.19),(0,.21)],18,'Z',0,y,z0+h-.03,'roof')))
     export('coach',P)
@@ -421,6 +439,10 @@ def tank():
         ex.append(box(.02,1.2,.62,s*1.315,4.35,3.12,'plate',.004,1) if False else None)
         ex.append(cyl(.2,1.0,'Y',s*.6,9.4,1.4,'dark',16,.05))
     for y,q in((0,-1),(15.2,1)):ex+=[box(2.5,.14,.42,0,y-q*.1,1.66,'dark',.03),box(.22,.4,.22,0,y+q*.1,1.55,'metal',.04)]+[z for s in(-1,1) for z in(cyl(.19,.06,'Y',s*.88,y+q*.22,1.62,'metal',18),cyl(.08,.28,'Y',s*.88,y+q*.06,1.62,'dark',12))]
+    b=slices(b,ys=(6.55,8.65));paint(b,lambda c,n,m:'p2' if 6.55<c.y<8.65 and c.z<4.2 else None)
+    for s in(-1,1):
+        for y in(3.9,11.3):o=box(.02,.46,.46,s*1.335,y,3.12,'yellow',.004,1);o.data.transform(Matrix.Translation((0,y,3.12))@Matrix.Rotation(math.pi/4,4,'X')@Matrix.Translation((0,-y,-3.12)));ex.append(o);ex.append(box(.022,.16,.2,s*1.34,y,3.12,'black',.004,1))
+        ex+=[box(.36,.8,.5,s*.95,10.2,1.42,'grey',.03),cyl(.09,.24,'X',s*1.1,7.6,1.40,'metal',12)]
     export('tank',[('b',b),('x',join([e for e in ex if e]))])
 def flat():
     L=18.6;ex=[]
@@ -499,6 +521,11 @@ go('bog',lambda:(export('bog25',bogie(.46,2.5,2)),export('bog22',bogie(.46,2.2,2
 go('hsr',lambda:emu('hsr',1.62,3.45,2.75,25,12,'bullet',[(1.05,1.32,'p2'),(1.36,1.43,'p3')],dict(z=(1.72,2.5),pitch=1.95,w=1.5),[1.95,23.05],2.98,tip=1.2))
 go('super',lambda:emu('super',1.55,3.3,2.65,24,18,'bullet',[(.98,1.2,'p2'),(1.25,1.31,'p3')],dict(z=(1.66,2.34),pitch=1.5,w=1.05),[1.9,22.1],2.86,tip=1.0))
 go('commuter',lambda:emu('commuter',1.5,3.7,3.1,20,2.2,'flat',[(.62,1.1,'p2'),(3.2,3.32,'p2')],dict(z=(1.62,2.72),pitch=2.6,w=2.2),[3.6,10,16.4],3.36,doorpaint='p3'))
+go('thunder',lambda:emu('thunder',1.6,3.5,2.8,24,9,'bullet',[(.62,.98,'p2'),(1.02,1.08,'p3')],dict(z=(1.70,2.46),pitch=1.7,w=1.3),[1.9,22.1],3.02,tip=1.5,opt=dict(G=[(0,1),(.1,.985),(.17,.92),(.34,.42),(.5,.24),(.75,.10),(1,0)],we=3.6,wp=.50)))
+go('dd',lambda:emu('dd',1.5,4.5,4.02,22,3.2,'flat',[(.40,.78,'p2'),(2.92,3.02,'p3')],dict(z=(1.10,1.86),pitch=1.9,w=1.6),[4.9,17.1],4.24,doorpaint='p3',opt=dict(slope=.42,z1=1.75,zt=.93,lz=1.10,inner=1,win2=dict(z=(3.22,3.98),pitch=1.9,w=1.6),ps=.40)))
+go('tram',lambda:emu('tram',1.36,3.3,2.86,12.5,2.0,'flat',[(.30,.52,'p3'),(.52,1.10,'p2')],dict(z=(1.42,2.62),pitch=2.2,w=1.95),[4.4,8.1],3.02,z0=1.12,doorpaint='p2',opt=dict(slope=.40,z1=1.16,zt=.99,lz=.72)))
+from more import hood,all_more
+go('hood',hood);go('more',all_more)
 go('eloco',eloco)
 from steam import all_steam,all_rest
 from scenery import scenery

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قطار الصحراء: حمّل التطبيق</title>
+<meta name="description" content="لعبة قطارات ثلاثية الأبعاد بالعربي. حمّل تطبيق الأندرويد أو العب من المتصفح.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#0b0d10;--panel:#14181d;--line:#2c3138;--fg:#f3ece2;--muted:#b9ae9c;--accent:#e6a24a;--ink:#1b1204;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.75 Tajawal,system-ui,'Segoe UI',Tahoma,sans-serif}
+main{max-width:920px;margin:0 auto;padding:0 20px 56px}
+.pic{display:block;width:100%;height:min(56vh,480px);object-fit:cover;object-position:50% 60%}
+.head{display:flex;align-items:center;gap:16px;margin:22px 0 6px}.head img{width:76px;height:76px;flex:none}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.2;margin:0;font-weight:800;text-wrap:balance}
+.head p{margin:4px 0 0;color:var(--muted)}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 8px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:10px 24px;border-radius:12px;font-weight:800;font-size:18px;text-decoration:none;background:var(--accent);color:var(--ink);flex:1 1 240px}
+.b.two{background:#283039;color:var(--fg)}.b:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.small{color:var(--muted);font-size:15px;margin:0}
+h2{font-size:22px;margin:38px 0 8px}
+ol{margin:0;padding-inline-start:26px}li{margin:6px 0;padding-inline-start:4px}
+.new{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-top:28px}.new b{color:var(--accent)}
+</style>
+</head>
+<body>
+<img class="pic" src="cover.jpg" width="1600" height="900" alt="صورة من اللعبة: قطار يمشي بجانب البحر">
+<main>
+  <div class="head"><img src="icon.png" alt=""><div><h1>قطار الصحراء</h1><p>18 قطار و8 خرائط، وتقدر ترسم خريطتك بنفسك.</p></div></div>
+  <div class="go"><a class="b" href="train.apk" download>حمّل تطبيق الأندرويد</a><a class="b two" href="../">العب من المتصفح</a></div>
+  <p class="small">التطبيق للأندرويد 7 وفوق، حجمه تقريباً <span id="mb">20</span> ميجا، ويشتغل بدون نت.</p>
+  <div class="new" id="new" hidden><b>آخر تحديث:</b> <span id="note"></span></div>
+  <h2>كيف أثبته؟</h2>
+  <ol><li>اضغط «حمّل تطبيق الأندرويد» وافتح الملف بعد ما ينزل.</li><li>لو قال الجوال إن المصدر غير معروف، اضغط «الإعدادات» واسمح للمتصفح، ثم ارجع واضغط «تثبيت».</li><li>افتح «قطار الصحراء» من بين تطبيقاتك.</li></ol>
+  <h2>والتحديثات؟</h2>
+  <p>ما تحتاج ترجع لهذه الصفحة. إذا نزل تحديث يطلع لك زر «تحديث» في قائمة اللعبة. اضغطه مرة وحدة وينزل ويفتح.</p>
+  <h2>آيفون أو ماك أو ويندوز؟</h2>
+  <p>اضغط «العب من المتصفح». نفس اللعبة ونفس زر التحديث.</p>
+</main>
+<script>fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.note){document.getElementById('note').textContent=j.note;document.getElementById('new').hidden=false}}).catch(()=>{});
+fetch('train.apk',{method:'HEAD'}).then(r=>{const n=+r.headers.get('content-length');if(n>1e6)document.getElementById('mb').textContent=Math.round(n/1048576)}).catch(()=>{});</script>
+</body>
+</html>

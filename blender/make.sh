@@ -1,7 +1,7 @@
 #!/bin/bash
 # builds every model in parallel, then packs them into ../models.js
 cd "$(dirname "$0")"; T=$(mktemp -d); i=0
-for g in "w46 w50 bog mast flat" "hsr" "super" "commuter" "eloco" "coach tank boxcar diesel" "steam" "tender scenery" "cabs flora"; do i=$((i+1)); while [ $(jobs -rp | wc -l) -ge 4 ];do sleep .2;done; (python3 build.py $T/$i.js $g > $T/$i.log 2>&1 || { echo FAIL $g; tail -5 $T/$i.log; }) & done; wait
+for g in "w46 w50 bog mast flat" "hsr" "super" "commuter" "eloco" "coach tank boxcar diesel" "thunder" "dd" "tram" "hood" "more" "steam" "tender scenery" "cabs flora"; do i=$((i+1)); while [ $(jobs -rp | wc -l) -ge 4 ];do sleep .2;done; (python3 build.py $T/$i.js $g > $T/$i.log 2>&1 || { echo FAIL $g; tail -5 $T/$i.log; }) & done; wait
 grep -h "tris\|bytes" $T/*.log
 python3 - $T <<'P'
 import sys,glob,re,json,base64
