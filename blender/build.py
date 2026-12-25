@@ -526,6 +526,8 @@ go('dd',lambda:emu('dd',1.5,4.5,4.02,22,3.2,'flat',[(.40,.78,'p2'),(2.92,3.02,'p
 go('tram',lambda:emu('tram',1.36,3.3,2.86,12.5,2.0,'flat',[(.30,.52,'p3'),(.52,1.10,'p2')],dict(z=(1.42,2.62),pitch=2.2,w=1.95),[4.4,8.1],3.02,z0=1.12,doorpaint='p2',opt=dict(slope=.40,z1=1.16,zt=.99,lz=.72)))
 from more import hood,all_more
 go('hood',hood);go('more',all_more)
+from road import all_road
+go('road',all_road)
 go('eloco',eloco)
 from steam import all_steam,all_rest
 from scenery import scenery

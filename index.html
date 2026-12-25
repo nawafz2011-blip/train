@@ -209,6 +209,8 @@ canvas#gl:active{cursor:grabbing}
     <div class="qrow" id="qPick"></div>
     <div class="pickLbl">طريقة الطيحة</div>
     <div class="qrow" id="csPick"></div>
+    <div class="pickLbl">مفاجآت في الطريق</div>
+    <div class="qrow" id="hzPick"></div>
     <div class="pickLbl">الطقس</div>
     <div class="qrow" id="wxPick"></div>
     <div class="pickLbl">الوقت</div>
@@ -361,7 +363,7 @@ let X,Z,HD,K,YE,CANT=[0],TOTAL,ZONES,STOP_S,BUFFER_S,STATIONS;const START_FRONT=
 const PLAT=380;function placeStations(K){const T=K.length-1,C=[],n=clamp(Math.round(T/3700)-1,T>6500?1:0,14);if(!n)return[];let i=0;while(i<=T){if(K[i]!==0){i++;continue}const a=i;while(i<=T&&K[i]===0)i++;const b=i;for(let e=b-70;e-PLAT-60>=a;e-=(b-a>3000?700:1e9)){const s0=Math.round(e-PLAT);if(s0>2200&&e<T-2300)C.push({s0,s1:s0+PLAT})}}
  const out=[];for(let k=1;k<=n;k++){const t=T*k/(n+1);let best=null,d=1e9;for(const c of C){const q=Math.abs(c.s0+PLAT/2-t);if(q<d&&q<T/(n+1)*.75&&!out.some(o=>Math.abs(o.s0-c.s0)<2400)){d=q;best=c}}if(best)out.push(best)}
  out.sort((a,b)=>a.s0-b.s0);const N=MP.mid||[];out.forEach((o,i)=>{o.mid=1;o.name=N[i]||'محطة '+(i+1);o.stop=o.s1-40});return out}
-const ENDST=()=>STATIONS[STATIONS.length-1];
+let CROSS=[],HZS=[];const ENDST=()=>STATIONS[STATIONS.length-1];
 function buildTrack(){X=[0];Z=[0];HD=[0];K=[0];const GR=[0];let x=0,z=0,h=0,gr=0;const step=k=>{h+=k;x+=Math.sin(h);z+=Math.cos(h);X.push(x);Z.push(z);HD.push(h);K.push(k);GR.push(gr)};
  for(const g of MP.segs){gr=(g.g||0)/100;if(g.S){for(let i=0;i<g.S;i++)step(0)}else{const n=Math.round(g.R*g.a*Math.PI/180);for(let i=0;i<n;i++)step(g.d/g.R)}}
  const MID=placeStations(K);for(const m of MID)for(let i=m.s0-90;i<=m.s1+90;i++)if(i>=0&&i<GR.length)GR[i]=0;
@@ -371,7 +373,9 @@ function buildTrack(){X=[0];Z=[0];HD=[0];K=[0];const GR=[0];let x=0,z=0,h=0,gr=0
  CANT=K.map(k=>k?Math.sign(k)*Math.min(0.09,60*Math.abs(k)):0);for(let pass=0;pass<2;pass++){const c=CANT.slice();for(let i=0;i<CANT.length;i++){let a=0,n=0;for(let j=Math.max(0,i-40);j<=Math.min(CANT.length-1,i+40);j+=4){a+=c[j];n++}CANT[i]=a/n}}
  STOP_S=TOTAL-260;BUFFER_S=TOTAL-40;STATIONS=[{name:MP.st[0],s0:40,s1:420},...MID,{name:MP.st[1],s0:TOTAL-560,s1:TOTAL-120,stop:STOP_S}];
  XOVERS=[];{let last=-1e9;for(let q=1000;q<TOTAL-1600;q+=10){if(q-last<2200)continue;let ok=true;for(let r2=q-320;r2<=q+XL+60;r2+=10)if(K[clamp(r2,0,TOTAL)]!==0){ok=false;break}
-  if(ok&&!STATIONS.some(st=>q+XL>st.s0-200&&q-320<st.s1+50)){XOVERS.push({s0:q,div:false});last=q}}}}
+  if(ok&&!STATIONS.some(st=>q+XL>st.s0-200&&q-320<st.s1+50)){XOVERS.push({s0:q,div:false});last=q}}}
+ CROSS=[];if(!MP.elev&&!MP.cliff){let last=-1e9;const lim=clamp(Math.floor(TOTAL/4000),1,12);for(let q=1910;q<TOTAL-1500&&CROSS.length<lim;q+=60){if(q-last<3000||!straight(q,170)||STATIONS.some(t=>q>t.s0-380&&q<t.s1+380)||XOVERS.some(x=>q>x.s0-330&&q<x.s0+XL+80))continue;CROSS.push({s:q,k:0});last=q}}}
+const straight=(q,w)=>{for(let r=q-w;r<=q+w;r+=10)if(K[clamp(r,0,TOTAL)]!==0)return false;return true};
 try{buildTrack();if(!(TOTAL>100)||!isFinite(X[TOTAL]))throw 0}catch(e){mapKey='desert';MP=MAPS.desert;buildTrack()}
 function zoneLim(z){return Math.min(TR.vmax,Math.floor(Math.sqrt(TR.safe*z.R)*KMH/10)*10)}
 function limitAt(s){let l=TR.vmax;for(const z of ZONES)if(s>=z.s0-30&&s<=z.s1+30){l=zoneLim(z);break}
@@ -497,7 +501,7 @@ function seaMat(){const m=new THREE.MeshStandardMaterial({color:0x0f5a6e,roughne
  sh.fragmentShader='varying vec3 vWp;uniform float wT;\n'+GN+sh.fragmentShader.replace('#include <normal_fragment_maps>',`{float ds=distance(vWp,cameraPosition);vec2 p=vWp.xz,g=vec2(0.);for(int i=0;i<3;i++){float k=i==0?.09:i==1?.42:1.7,A=(i==0?1.1:i==1?.30:.07)*smoothstep(i==0?2600.:i==1?600.:130.,i==0?500.:60.,ds),e=.25/k;vec2 q=p+vec2(wT*(i==1?-1.1:.9),wT*.6)*(i==0?1.6:.7);float n=gn(q*k);g+=vec2(gn((q+vec2(e,0.))*k)-n,gn((q+vec2(0.,e))*k)-n)/e*A;}normal=normalize(normal-(viewMatrix*vec4(g.x,0.,g.y,0.)).xyz);
   diffuseColor.rgb*=.75+.5*gn(p*.012);}`)};m.customProgramCacheKey=()=>'sea';return m}
 // true on the footprint of a station (platform, hall and forecourt)
-const inSt=(s,off,m=0)=>off>1.5&&off<33+m&&STATIONS.some(t=>s>t.s0-6-m&&s<t.s1+6+m);
+const inSt=(s,off,m=0)=>off>1.5&&off<33+m&&STATIONS.some(t=>s>t.s0-6-m&&s<t.s1+6+m)||off>-80&&off<80&&CROSS.some(c=>Math.abs(s-c.s)<6.5+m);
 function groundKind(){const a=MP.gA;if(a[0]>215&&a[2]>215)return'snow';if(a[1]>a[0]&&a[1]>=a[2])return'grass';if(MP.strata||MP.cliff)return'rock';return'sand'}
 // ballast: individual stones with their own shading and a normal map
 const ballastNrm=(()=>{const N=512;const H=new Float32Array(N*N);let sd=91;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -701,6 +705,52 @@ function bankY(o){const P=[[-31,-9],[-17,-2.5],[-8.1,0],[3.4,0],[12,-2.5],[26,-9
 function cardGeo(col,row,w,n,lean=.12){const L=[],e=.006;for(let i=0;i<n;i++){const g=new THREE.PlaneGeometry(w,w,2,2),p=g.attributes.position,u=g.attributes.uv,nr=g.attributes.normal,f=i%2;g.translate(0,w/2-.03*w,0);
   for(let k=0;k<p.count;k++){const y=p.getY(k)/w;p.setZ(k,(Math.abs(p.getX(k))/w-.25)*w*.18+y*y*w*lean*(f?-1:1));const uu=f?1-u.getX(k):u.getX(k);u.setXY(k,(col+e+uu*(1-2*e))/4,1-(row+1-e-u.getY(k)*(1-2*e))/2)}
   g.rotateY((i+(n>2?.15:0))*Math.PI/n);for(let k=0;k<nr.count;k++){const x=p.getX(k)/w,z=p.getZ(k)/w,l=Math.hypot(x*.9,1,z*.9);nr.setXYZ(k,x*.9/l,1/l,z*.9/l)}tintGeo(g,(x,y)=>clamp(.80+y/w*.9,.7,1.2));L.push(g)}return mergeVeg(L)}
+// a road over both lines with barriers, flashing lights and somebody waiting
+const roadY=(s,o)=>{const d=Math.max(0,o-2.4,-7.1-o),p=at(s,o,0),g=groundH(p.x,p.z)+.09-p.y;return lerp(.885,g,THREE.MathUtils.smoothstep(d,0,15))};
+let roadT=null;function placeOn(g,s,o,yaw){const p=at(s,o,0);g.position.set(p.x,p.y+roadY(s,o),p.z);const e=1.5,a=roadY(s,o+e),b=roadY(s,o-e);g.rotation.order='YXZ';g.rotation.set(0,headingAt(s)+yaw,0);g.rotation.x=(yaw>0?-1:1)*Math.atan((a-b)/(2*e))}
+const TRUCKP=['truckFr','truckCab','truckBox'],TPAL=[[0xe9e7e0,0xf2f2ee],[0xb8452c,0xe8e2d4],[0x2f5f8f,0xd9dde0],[0x3f7a55,0xefeadc]];
+function truckMats(i){const c=TPAL[i%4];return{p1:paintM(c[0]),p2:paintM(c[1],{roughness:.55,clearcoat:.2}),white:paintM(0xf4f4f0),tail:M.tail||M.red,yellow:paintM(0xf0a020),red:paintM(0xc0271d)}}
+function mkTruck(i){const g=new THREE.Group();for(const n of TRUCKP){const h=new THREE.Group();sceneModel(h,n,truckMats(i));g.add(h)}return g}
+function buildCross(){if(!CROSS.length)return;if(!roadT)roadT=canvasTex(256,(g,S)=>{g.fillStyle='#8d8069';g.fillRect(0,0,S,S);g.fillStyle='#4a4b4d';g.fillRect(26,0,S-52,S);for(let i=0;i<2600;i++){const v=50+vr()*60|0;g.fillStyle=`rgba(${v},${v},${v+2},.35)`;g.fillRect(26+vr()*(S-54),vr()*S,2,2)}g.fillStyle='rgba(20,20,22,.25)';for(const x of[62,104,148,190])g.fillRect(x-9,0,18,S);g.fillStyle='#dcd9cf';g.fillRect(36,0,5,S);g.fillRect(S-41,0,5,S);g.fillRect(S/2-3,0,6,S*.55)});
+ const rm=new THREE.MeshStandardMaterial({map:roadT,roughness:.92,side:THREE.DoubleSide});rm.map.wrapS=rm.map.wrapT=THREE.RepeatWrapping;const sleeperM=dress(new THREE.MeshStandardMaterial({color:0x6b5a48,roughness:.9}),'concrete',.6,.6,0x9a8468);
+ CROSS.forEach((c,ci)=>{const G=new THREE.Group(),A=-78,B=MP.sea?48:78,v=[],uv=[],ix=[],W=[-5.1,-3.8,3.8,5.1],U=[0,.1,.9,1];let r=0;for(let o=A;o<=B+.01;o+=2){W.forEach((w,j)=>{const p=at(c.s+w,o,0);const y=roadY(c.s+w,o);v.push(p.x,j===0||j===3?Math.min(p.y+y,Math.max(groundH(p.x,p.z)-.25,p.y+y-.7)):p.y+y,p.z);uv.push(U[j],o/9)});if(r)for(let j=0;j<3;j++){const a=(r-1)*4+j,b=r*4+j;ix.push(a,b,a+1,b,b+1,a+1)}r++}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();if(g.attributes.normal.getY(1)<0){for(let i=0;i<ix.length;i+=3){const t=ix[i];ix[i]=ix[i+1];ix[i+1]=t}g.setIndex(ix);g.computeVertexNormals()}const m=new THREE.Mesh(g,rm);m.receiveShadow=true;G.add(m);
+  c.lm=[0,1].map(()=>new THREE.MeshBasicMaterial({color:0x330806}));c.arms=[];const h=headingAt(c.s),lampG=new THREE.CircleGeometry(.125,18),lens=[];
+  for(const [o,ds,q] of[[5.6,-4.5,1],[-10.4,4.5,-1]]){const g1=new THREE.Group(),p=at(c.s+ds,o,0);g1.position.set(p.x,p.y+roadY(c.s+ds,o)-.05,p.z);g1.rotation.y=h-q*Math.PI/2;sceneModel(g1,'gate',{white:paintM(0xf2f0ea),red:paintM(0xc0271d)});for(const k of[0,1]){const l=new THREE.Mesh(lampG,c.lm[k]);l.position.set(k?.26:-.26,2.15,-.42);l.rotation.y=Math.PI;g1.add(l)}G.add(g1);
+   const a=new THREE.Group();a.position.copy(g1.position);a.position.y+=1.12;a.rotation.order='YXZ';a.rotation.y=h+(q>0?0:Math.PI);sceneModel(a,'garm',{white:paintM(0xf2f0ea),red:paintM(0xc0271d)});a.rotation.x=-1.4;G.add(a);c.arms.push(a)}
+  for(const [q,o,k] of[[1.9,13.5,1],[-1.9,-19,-1]])if((ci+(k>0?0:1))%3!==1){const t=mkTruck(ci*2+(k>0?0:1));placeOn(t,c.s+q,o,-k*Math.PI/2);G.add(t)}
+  G.traverse(o=>{if(o.isMesh&&o!==m)o.castShadow=true});world.add(G);G.userData.c=at(c.s);G.userData.r=2200;chunks.push(G)})}
+let bellT=0;function updateCross(dt){for(const c of CROSS){if(!c.arms)continue;const d=c.s-state.s,on=(d<500+state.v*14&&d>-TRAIN_LEN-12)||AIS.some(a=>a.sF-c.s<700&&a.sF+a.len>c.s-10);c.k=clamp(c.k+(on?dt/3.2:-dt/3.2),0,1);const e=c.k*c.k*(3-2*c.k);for(const a of c.arms)a.rotation.x=-1.4*(1-e);const b=(performance.now()/480|0)%2;c.lm[0].color.setHex(on&&b?0xff2a18:0x330806);c.lm[1].color.setHex(on&&!b?0xff2a18:0x330806);
+  if(on&&AC&&state.mode==='drive'&&Math.abs(d)<160&&(bellT-=dt)<0){bellT=.42;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=1180;g.gain.setValueAtTime(.09*(1-Math.abs(d)/170),t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(au.master);o.start(t);o.stop(t+.36)}}}
+/* surprises on the line: a truck stuck on a crossing, or a rockfall. Always announced from further away than the train needs to stop. */
+const hazD=v=>Math.max(1000,v*v/(2*TR.BE/TR.mass*.8)*1.4+v*5+500);
+function planHaz(){clearHaz();if(state.haz==='off')return;const n=clamp(Math.round(TOTAL/11000),1,7),rocky=MP.elev||MP.cliff;const S=[];if(rocky){for(let q=2400;q<TOTAL-1700;q+=130)if(straight(q,60)&&!STATIONS.some(t=>q>t.s0-600&&q<t.s1+250)&&!XOVERS.some(x=>q>x.s0-150&&q<x.s0+XL+60))S.push(q)}else for(const c of CROSS)if(c.s>2300)S.push(c.s);
+ for(let i=0;i<n&&S.length;i++){if(vr()>.72)continue;const q=S.splice(Math.floor(vr()*S.length),1)[0];if(HZS.some(h=>Math.abs(h.s-q)<3500))continue;HZS.push({s:q,type:rocky?'rocks':'truck',st:0,off:rocky?0:1.2,go:0,wait:0,v:0,k:Math.floor(vr()*4)})}}
+function hazMake(h){const G=new THREE.Group();h.g=G;h.parts=[];if(h.type==='truck'){const t=mkTruck(h.k);G.add(t);h.t=t;placeOn(t,h.s,h.off,Math.PI/2)}
+ else{const g=rockGeo(),m=dress(new THREE.MeshStandardMaterial({color:MP.rockCol,roughness:1}),'cliff',.5,1.4,new THREE.Color(MP.rockCol).multiplyScalar(1.5));for(let i=0;i<26;i++){const big=i<8,o=new THREE.Mesh(g,m),k=big?.42+vr()*.55:.07+vr()*.16;o.scale.set(k*1.25,k*.95,k);o.rotation.set(vr()*.6,vr()*6,vr()*.5);o.userData={ds:(vr()-.5)*(big?5.5:11),o:big?(vr()-.5)*2.9:(vr()-.5)*5,k,big,ty:.62+k*.45};o.position.copy(at(h.s+o.userData.ds,o.userData.o,o.userData.ty));o.castShadow=o.receiveShadow=true;G.add(o);h.parts.push(o)}h.geo=g;h.mat=m}
+ sc.add(G)}
+function hazDrop(h){if(h.g){sc.remove(h.g);if(h.geo){h.geo.dispose();h.mat.dispose()}h.g=null}}
+function clearHaz(){for(const h of HZS)hazDrop(h);HZS=[]}
+// after a restart from a save: re-arm what is far enough ahead to stop for, drop the rest
+function hazRearm(s,v){for(const h of HZS){hazDrop(h);if(h.st===2)continue;if(h.s-s>hazD(v)+300)Object.assign(h,{st:0,go:0,wait:0,v:0,off:h.type==='rocks'?0:1.2,tried:0});else h.st=2}}
+// the truck's tail also fouls the second line; rocks can be passed on the second line
+const hazBlocks=h=>{const l=Math.abs(laneOff(h.s))<2.4;return h.type==='truck'?h.off<(l?7.6:3):l&&h.off<4};
+const hazOn=()=>HZS.find(h=>h.st===1);
+function hazWarn(){const h=hazOn();if(!h||h.go||state.safe||!hazBlocks(h))return'';const d=h.s-state.s;if(d<0)return'';const m=d>950?(d/1000).toFixed(1)+' كم':Math.round(d/10)*10+' م';return h.type==='rocks'?`صخور على السكة بعد ${m}! وقّف`:`شاحنة عالقة على السكة بعد ${m}! ${h.tried?'وقّف':'بوّق أو وقّف'}`}
+function hazHorn(){const h=hazOn();if(!h||h.type!=='truck'||h.go||h.tried||state.mode!=='drive'||h.s-state.s>1700)return;h.tried=1;if(rnd()<.7){h.go=1;h.wait=-1.4;toast('السواق سمعك، الشاحنة بتطلع',2200)}else toast('الشاحنة ما تشتغل! وقّف',2600)}
+function updateHaz(dt){if(state.haz==='off'||state.safe){for(const h of HZS){hazDrop(h);h.st=2}return}
+ for(const h of HZS){const d=h.s-state.s;if(h.st===2){if(h.g&&(d<-600||d>5000))hazDrop(h);if(h.type==='truck'&&h.g&&h.off<42){h.v=Math.min(9,h.v+1.7*dt);h.off+=h.v*dt;placeOn(h.t,h.s,h.off,Math.PI/2)}continue}
+  if(d<4200&&!h.g)hazMake(h);if(h.st===0&&d<hazD(state.v)){h.st=1;toast(h.type==='rocks'?'انتبه! صخور طاحت على السكة قدامك':'انتبه! شاحنة عالقة على المزلقان قدامك',3200)}if(h.st!==1)continue;
+  if(!h.go&&state.v<.3&&d<700&&d>0){h.wait+=dt;if(h.wait>3){h.go=1;h.wait=0;toast(h.type==='rocks'?'وقفت بأمان. العمال يشيلون الصخور':'وقفت بأمان. الشاحنة بتطلع',2600)}}
+  if(h.go){h.wait+=dt;if(h.wait>0){if(h.type==='truck'){h.v=Math.min(8,h.v+1.9*dt);h.off+=h.v*dt;placeOn(h.t,h.s,h.off,Math.PI/2)}else{const e=THREE.MathUtils.smoothstep(h.wait,0,5);for(const o of h.parts){const u=o.userData,q=u.o+e*(5.6+u.o*.35);o.position.copy(at(h.s+u.ds,q,lerp(u.ty,.12+u.k*.45,THREE.MathUtils.smoothstep(q,2.2,4))));if(e<1)o.rotation.z-=dt*1.1}h.off=e*5.6}
+    if(h.off>(h.type==='truck'?9:5.5)){h.st=2;state.score+=50;toast('السكة فاضية، كمّل. +50 نقطة',2400)}}}
+  // did it get there in time?
+  const w=h.type==='truck'?1.4:2.9;if(d<w&&d>-6&&hazBlocks(h)){if(state.v<2.2){state.s=h.s-w-.1;state.v=0;state.force=Math.min(0,state.force)}else{hazHit(h);return}}
+  else if(d<-10&&h.st===1){h.st=2}}}
+function hazHit(h){const v=state.v,k=Math.round(v*KMH);h.st=3;startCrash(h.type,h.type==='rocks'?`ضربت صخور طايحة على السكة بسرعة ${k} كم/س. كان لازم توقف قبلها.`:`ضربت شاحنة عالقة على المزلقان بسرعة ${k} كم/س. السواق كان نازل منها وهو بخير.`,0);
+ const g=h.g,f=fwd(h.s),sv=sideV(h.s);recEv(()=>{g.visible=false},()=>{g.visible=true});g.visible=false;g.updateMatrixWorld(true);const L=h.type==='rocks'?h.parts:h.t.children;L.forEach((o,i)=>{const c=o.clone();o.matrixWorld.decompose(c.position,c.quaternion,c.scale);const rk=h.type==='rocks',sd=rk?(rnd()<.5?-1:1):[1,1,-1][i];if(!rk){const mid=new THREE.Vector3(0,0,i===0?-2:i===1?1:-3).applyQuaternion(c.quaternion);const w=new THREE.Group();w.position.copy(c.position).add(mid);w.quaternion.copy(c.quaternion);c.position.set(0,0,i===0?2:i===1?-1:3);c.quaternion.identity();w.add(c);sc.add(w);recVis(w);hazPart(w,i,sd,v,f,sv)}else{sc.add(c);recVis(c);debris.push({o:c,home:null,free:1,vel:f.clone().multiplyScalar(v*(.25+rnd()*.45)).addScaledVector(sv,sd*(2+rnd()*6)).setY(1+rnd()*2.2),ang:new THREE.Vector3((rnd()-.5)*6,(rnd()-.5)*6,(rnd()-.5)*6),gy:0,rest:o.userData.k*.4})}});
+ const p=at(h.s,0,1.4);for(let q=0;q<46;q++)emit(q%3?dust:sparks,p.clone().add(new THREE.Vector3((rnd()-.5)*4,rnd()*2,(rnd()-.5)*4)),new THREE.Vector3((rnd()-.5)*9,2+rnd()*4,(rnd()-.5)*9).addScaledVector(f,v*.3),q%3?1.6+rnd()*1.6:.5,q%3?1.6:.35,q%3?8:.1)}
+function hazPart(w,i,sd,v,f,sv){debris.push({o:w,home:null,free:1,vel:f.clone().multiplyScalar(v*[.5,.62,.42][i]).addScaledVector(sv,sd*(4+rnd()*3)).setY(1.2),ang:new THREE.Vector3((rnd()-.5)*.5,sd*(1.2+rnd()*1.3),(rnd()-.5)*.5),gy:0,flat:1,rest:.1})}
 function buildWorld(){chunks=[];OBS=[];OGRID=new Map();BROKEN=[];cityMats=[];sc.remove(world);world.traverse(o=>{if(o.geometry&&!o.userData.keepGeo)o.geometry.dispose();if(o.material&&!o.material.userData.keep)o.material.dispose()});world=new THREE.Group();sc.add(world);seed=7;
  // ground: flat by the track, dunes / cliffs / sea further away
  let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;for(let i=0;i<=TOTAL;i+=10){minX=Math.min(minX,X[i]);maxX=Math.max(maxX,X[i]);minZ=Math.min(minZ,Z[i]);maxZ=Math.max(maxZ,Z[i])}
@@ -788,7 +838,7 @@ function buildWorld(){chunks=[];OBS=[];OGRID=new Map();BROKEN=[];cityMats=[];sc.
   regObs('pole',meta,refs,()=>25,()=>0.3,()=>7.5);OBS.slice(-n).forEach((o,i)=>o.wi=i);WIRES=[];
   const wm=new THREE.LineBasicMaterial({color:MP.sky.night?0x8890a0:0x2a2522});for(const L of[cw,mw]){const g=new THREE.BufferGeometry().setFromPoints(L);world.add(new THREE.Line(g,wm));WIRES.push([g.attributes.position,g.attributes.position.array.slice()])}}
  // vegetation, rocks and buildings (chunked; each one is also a physical obstacle)
- {const ob=new THREE.Object3D();const pick=(minOff,spread)=>{for(let t=0;t<8;t++){const s=rnd()*TOTAL;const sg=MP.sea?-1:(rnd()<.5?-1:1);const off=sg*(minOff+rnd()*rnd()*spread)+(sg<0?-4.7:0);if(inSt(s,off,minOff>20?22:0))continue;const p=at(s,off);if(!MP.sea||(off<0&&groundH(p.x,p.z)>-.7)){p.y=Math.max(plantH(p.x,p.z),MP.sea?-1.4:-1e9);p.off=Math.abs(off);return p}}return at(rnd()*TOTAL,-minOff)};
+ {const ob=new THREE.Object3D();const pick=(minOff,spread)=>{for(let t=0;t<8;t++){const s=rnd()*TOTAL;const sg=MP.sea?-1:(rnd()<.5?-1:1);const off=sg*(minOff+rnd()*rnd()*spread)+(sg<0?-4.7:0);if(inSt(s,off,minOff>20?22:minOff>9?3:0))continue;const p=at(s,off);if(!MP.sea||(off<0&&groundH(p.x,p.z)>-.7)){p.y=Math.max(plantH(p.x,p.z),MP.sea?-1.4:-1e9);p.off=Math.abs(off);return p}}return at(rnd()*TOTAL,-minOff)};
   const mat=()=>{ob.updateMatrix();return ob.matrix.clone()};const here=k=>({x:ob.position.x,y:ob.position.y,z:ob.position.z,k});
   const rockM=dress(new THREE.MeshStandardMaterial({color:MP.rockCol,roughness:1}),'cliff',.5,1.4,new THREE.Color(MP.rockCol).multiplyScalar(1.5));
   const nR=(MP.veg==='rock'?1.6:1)*(isMobile?1200:2200)*clamp(TOTAL/11000,1,isMobile?2.5:5);const R4=[],Rm=[];
@@ -807,7 +857,7 @@ function buildWorld(){chunks=[];OBS=[];OGRID=new Map();BROKEN=[];cityMats=[];sc.
    const bir=dress(new THREE.MeshStandardMaterial({color:0xcfc9bd,roughness:.95}),'bark',1.5,.7,0xf4eee2),trA=dress(new THREE.MeshStandardMaterial({color:0x6b4a2e,roughness:1}),'bark',1.5,1.2,0xb08a68),lit=litterGeo();for(const m of[bir,trA]){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n transformed*=smoothstep(2.5,6.,distance(instanceMatrix[3].xz,cameraPosition.xz));\n#endif')};m.customProgramCacheKey=()=>'trunkA'}
    const TM=[],gr=LEAFC.map(()=>[]),wd={A:[],B:[],C:[]},Am=[],lm=LEAFC.map(()=>[]),nv=new THREE.Vector3(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
    const N=(isMobile?1000:1900)*DENS;let gx=0,gz=0,gc=0,left=0,gs=0;
-   for(let i=0;i<N;i++){let p;if(left-->0){for(let t=0;t<6;t++){const a=rnd()*6.283,d=6.5+rnd()*24,o=Math.hypot(d,0);p=new THREE.Vector3(gx+Math.cos(a)*o,0,gz+Math.sin(a)*o);if(distTrack(p.x,p.z,gs)>17&&!STATIONS.some(t=>gs>t.s0-60&&gs<t.s1+60))break;p=null}if(p)p.y=plantH(p.x,p.z)}if(!p){gs=rnd()*TOTAL;let of=(rnd()<.5?-1:1)*(19+rnd()*rnd()*165);if(inSt(gs,of,6))of=-of;p=at(gs,of);p.y=plantH(p.x,p.z);gx=p.x;gz=p.z;left=Math.floor(rnd()*rnd()*9);gc=Math.floor(rnd()*LEAFC.length)}
+   for(let i=0;i<N;i++){let p;if(left-->0){for(let t=0;t<6;t++){const a=rnd()*6.283,d=6.5+rnd()*24,o=Math.hypot(d,0);p=new THREE.Vector3(gx+Math.cos(a)*o,0,gz+Math.sin(a)*o);if(distTrack(p.x,p.z,gs)>17&&!STATIONS.some(t=>gs>t.s0-60&&gs<t.s1+60))break;p=null}if(p)p.y=plantH(p.x,p.z)}if(!p){gs=rnd()*TOTAL;let of=(rnd()<.5?-1:1)*(19+rnd()*rnd()*165);if(inSt(gs,of,6)){if(CROSS.some(c=>Math.abs(gs-c.s)<13))gs+=30;else of=-of}p=at(gs,of);p.y=plantH(p.x,p.z);gx=p.x;gz=p.z;left=Math.floor(rnd()*rnd()*9);gc=Math.floor(rnd()*LEAFC.length)}
     const c=rnd()<.62?gc:Math.floor(rnd()*LEAFC.length),k=.62+rnd()*.62;ob.position.copy(p);ob.position.y-=.08;ob.scale.set(k*(.92+rnd()*.16),k*(.9+rnd()*.24),k*(.92+rnd()*.16));ob.rotation.set((rnd()-.5)*.06,rnd()*6.283,(rnd()-.5)*.06);const M=mat(),t=LEAFC[c][0];TM.push(M);Am.push(Object.assign(here(k),{c,ci:gr[c].length,wi:wd[t].length,t}));gr[c].push(M);wd[t].push(M);
     if(t!=='C'||rnd()<.6){const e=2.5,h0=plantH(p.x,p.z);nv.set(-(plantH(p.x+e,p.z)-plantH(p.x-e,p.z))/(2*e),1,-(plantH(p.x,p.z+e)-plantH(p.x,p.z-e))/(2*e)).normalize();qa.setFromUnitVectors(UP,nv);qb.setFromAxisAngle(UP,rnd()*6.283);ob.position.set(p.x,h0+.055,p.z);ob.quaternion.copy(qa).multiply(qb);const q=k*(t==='C'?.8:1.2);ob.scale.set(q,1,q);lm[c].push(mat())}}
    const rw={};for(const k of KS)rw[k]=addInst(wood[k],k==='C'?bir:trA,wd[k],true,'veg',300);const rc=LEAFC.map(([t,c],i)=>addInst(crown[t],vegMat(c,'autumn',.8),gr[i],true,'veg',300));
@@ -825,13 +875,14 @@ function buildWorld(){chunks=[];OBS=[];OGRID=new Map();BROKEN=[];cityMats=[];sc.
    farWoods((isMobile?5500:26000)*clamp(TOTAL/11000,1,2),at,rnd,0,treeCards([[FIR[0],0,0],[FIR[2],P/2,0]]),sn?[0xc9d6d8,0xb4c4c6]:[0xd6e2c2,0xb9cca8,0xc8c99a],.7,1.7,90,1900)}
   if(MP.veg==='autumn')for(const [t,cs,f] of [['A',[0xdf8a45,0xb9553a,0xa3a052],.46],['B',[0xd9a24e,0xa9804f],.32],['C',[0xe6c25a,0xd2c465],.22]])farWoods((isMobile?5000:20000)*f*clamp(TOTAL/11000,1,2),at,rnd,0,treeCards([[ATREE[t],0,0],[ATREE[t],Math.PI/2,1]]),cs,.6,1.25,130,1700,'autumn');
   // grass (or dry tufts) right beside the line: cheap, only the nearest patches are drawn, and it makes speed visible
-  if(MP.veg!=='city'&&MP.gA[0]<=228){const n=Math.min(isMobile?14000:green?130000:42000,TOTAL*(green?15:1.7)*(isMobile?.4:1));const G4=[];for(let i=0;i<n;i++){const s=rnd()*TOTAL,sg=MP.sea?-1:(rnd()<.5?-1:1),off=sg*(4.8+rnd()*rnd()*(green?38:60))+(sg<0?-4.7:0);if(inSt(s,off,off>12?-5:0)&&(off<12.4||STATIONS.some(t=>Math.abs(s-(t.s0+t.s1)/2)<36)))continue;const p=at(s,off);p.y=MP.elev?Math.max(plantH(p.x,p.z),p.y+bankY(off)):groundH(p.x,p.z);ob.position.copy(p);const k=(green?.55:.40)+rnd()*rnd()*(green?.95:1.0);ob.scale.set(k*1.25,k,k*1.25);ob.rotation.set(0,rnd()*6,0);G4.push(mat())}
+  if(MP.veg!=='city'&&MP.gA[0]<=228){const n=Math.min(isMobile?14000:green?130000:42000,TOTAL*(green?15:1.7)*(isMobile?.4:1));const G4=[];for(let i=0;i<n;i++){const s=rnd()*TOTAL,sg=MP.sea?-1:(rnd()<.5?-1:1),off=sg*(4.8+rnd()*rnd()*(green?38:60))+(sg<0?-4.7:0);if(inSt(s,off,off>12?-5:0)&&(off<12.4||CROSS.some(c=>Math.abs(s-c.s)<6.5)||STATIONS.some(t=>Math.abs(s-(t.s0+t.s1)/2)<36)))continue;const p=at(s,off);p.y=MP.elev?Math.max(plantH(p.x,p.z),p.y+bankY(off)):groundH(p.x,p.z);ob.position.copy(p);const k=(green?.55:.40)+rnd()*rnd()*(green?.95:1.0);ob.scale.set(k*1.25,k,k*1.25);ob.rotation.set(0,rnd()*6,0);G4.push(mat())}
    const tm=vegMat(green?0xd6ee9c:0xfff0d8,'plants',2.0),GK=green?[[0,0,1.05],[1,0,1.0],[2,0,1.1]]:MP.sea?[[2,0,1.15],[3,0,1.2]]:[[3,0,1.2],[3,1,1.1]];GK.forEach(([c,r,w],j)=>addInst(cardGeo(c,r,w,green?2:3),tm,G4.filter((m,i)=>i%GK.length===j),false,'tuft',90));
    }
   // loose stones: strayed ballast close to the line, pebbles further out
   if(MP.veg!=='city'&&MP.gA[0]<=228){const pg=new THREE.IcosahedronGeometry(1,0);{const p=pg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=.8+.3*Math.sin(x*5+z*3)*Math.cos(y*4);p.setXYZ(i,x*k*1.25,y*k*.7,z*k)}pg.computeVertexNormals()}
-   const S1=[],S2=[],n=Math.min(isMobile?15000:44000,TOTAL*(isMobile?1.4:3.6));for(let i=0;i<n;i++){const s=rnd()*TOTAL,sg=rnd()<.5?-1:1,near=i%4!==0,o=near?3.0+rnd()*rnd()*2.6:4.5+rnd()*22;if(MP.sea&&sg>0&&o>20||sg>0&&o<28&&inSt(s,o))continue;const p=at(s,sg*o+(sg<0?-4.7:0));if(MP.elev&&!near)continue;p.y=(MP.elev?p.y:groundH(p.x,p.z))+.015;ob.position.copy(p);const k=near?.022+rnd()*rnd()*.05:.02+rnd()*rnd()*.09;ob.scale.setScalar(k);ob.rotation.set(rnd()*6,rnd()*6,0);(near?S1:S2).push(mat())}
+   const S1=[],S2=[],n=Math.min(isMobile?15000:44000,TOTAL*(isMobile?1.4:3.6));for(let i=0;i<n;i++){const s=rnd()*TOTAL,sg=rnd()<.5?-1:1,near=i%4!==0,o=near?3.0+rnd()*rnd()*2.6:4.5+rnd()*22;if(MP.sea&&sg>0&&o>20||sg>0&&o<28&&inSt(s,o)||CROSS.some(c=>Math.abs(s-c.s)<4.5))continue;const p=at(s,sg*o+(sg<0?-4.7:0));if(MP.elev&&!near)continue;p.y=(MP.elev?p.y:groundH(p.x,p.z))+.015;ob.position.copy(p);const k=near?.022+rnd()*rnd()*.05:.02+rnd()*rnd()*.09;ob.scale.setScalar(k);ob.rotation.set(rnd()*6,rnd()*6,0);(near?S1:S2).push(mat())}
    addInst(pg,new THREE.MeshStandardMaterial({color:0x8f867b,roughness:1}),S1,false,'tuft',90);addInst(pg.clone(),new THREE.MeshStandardMaterial({color:new THREE.Color(MP.rockCol),roughness:1}),S2,false,'tuft',90)}}
+ buildCross();
  // stations
  {const platM=new THREE.MeshStandardMaterial({color:0xd8d2c6,roughness:.85});const edgeM=new THREE.MeshStandardMaterial({color:0xe2c24a,roughness:.7});const roofM=new THREE.MeshStandardMaterial({color:0x1f6e66,metalness:.3,roughness:.4,side:THREE.DoubleSide});const colM=new THREE.MeshStandardMaterial({color:0xeeeeee,roughness:.5});const bM=new THREE.MeshStandardMaterial({color:0xe9e1d0,roughness:.8});
   const tactT=canvasTex(128,(g,S)=>{g.fillStyle='#d9b338';g.fillRect(0,0,S,S);for(let y=0;y<4;y++)for(let x=0;x<4;x++){const X=16+x*32,Y=16+y*32;g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.arc(X+2,Y+2,9,0,7);g.fill();g.fillStyle='#ecca55';g.beginPath();g.arc(X,Y,8,0,7);g.fill()}});const paveT=canvasTex(256,(g,S)=>{for(let y=0;y<4;y++)for(let x=0;x<4;x++){const v=168+rnd()*34|0;g.fillStyle=`rgb(${v},${v-4},${v-12})`;g.fillRect(x*64,y*64,64,64);for(let k=0;k<90;k++){g.fillStyle=rnd()<.5?'rgba(0,0,0,.06)':'rgba(255,255,255,.07)';g.fillRect(x*64+rnd()*62,y*64+rnd()*62,2,2)}}g.strokeStyle='rgba(60,56,50,.55)';g.lineWidth=2;for(let k=0;k<=4;k++){g.beginPath();g.moveTo(k*64,0);g.lineTo(k*64,S);g.moveTo(0,k*64);g.lineTo(S,k*64);g.stroke()}});
@@ -1052,7 +1103,7 @@ function placeLamps(){if(loco.front){loco.g.updateMatrixWorld();headL.position.c
  const n=nightU.value;const put=(gl,g,fr,dz)=>{if(!fr||!g){gl.visible=false;return}_gv.copy(fr);_gv.z+=dz;g.localToWorld(_gv);_gf.set(0,0,1).transformDirection(g.matrixWorld);const to=cam.position.clone().sub(_gv);const d=to.length();const face=Math.max(0,to.dot(_gf)/Math.max(d,.01));gl.visible=face>.02&&d<4000;gl.position.copy(_gv);gl.material.opacity=face*(.25+.75*n);gl.scale.setScalar((1.6+d*.018)*(.6+1.2*n))};
  put(GLOW[0],state.camMode===0&&TR.cab.hide?null:loco.g,loco.front,.4);for(let i=0;i<3;i++){const A=AIS[i];if(A)A.list[0].g.updateMatrixWorld();put(GLOW[i+1],A&&A.list[0].g,A&&A.list[0].front,.4)}}
 let AIS=[],AICR=[],aiTimer=6;const AI_KEYS=['diesel','container','dpass','silver','coal','mixed'];
-function spawnAI(){const s0=state.s+2500+rnd()*3500;if(s0>TOTAL-80)return;const key=AI_KEYS[Math.floor(rnd()*AI_KEYS.length)];const list=makeList(key).slice(0,key==='dpass'?5:key==='silver'?5:7);let off=0;
+function spawnAI(){const s0=state.s+2500+rnd()*3500;if(s0>TOTAL-80||HZS.some(h=>h.type==='truck'&&h.st<2&&h.s>state.s-900&&h.s<s0+400))return;const key=AI_KEYS[Math.floor(rnd()*AI_KEYS.length)];const list=makeList(key).slice(0,key==='dpass'?5:key==='silver'?5:7);let off=0;
  for(const v of list){v.frontOff=off;off+=v.len+GAP;v.laneFix=LANE2;sc.add(v.g);v.wheels=[];v.g.traverse(o=>{if(o.userData.r)v.wheels.push(o)})}AIS.push({key,list,sF:s0,v:22+rnd()*12,len:off-GAP,odo:0})}
 function placeAI(A){const P=q=>at(q,LANE2);for(const c of A.list){const f=A.sF+c.frontOff,rr=f+c.len;const B=c.g.userData.bogies;
  if(B&&B.length===2){const zA=Math.min(B[0].z,B[1].z),zB=Math.max(B[0].z,B[1].z);const pA=P(rr-zA),pB=P(rr-zB);const d=pB.clone().sub(pA).normalize();c.g.position.copy(pA).addScaledVector(d,-zA);c.g.lookAt(c.g.position.clone().add(d));const yaw=Math.atan2(d.x,d.z);for(const b of B)b.g.rotation.y=headingAt(rr-b.z)+Math.PI-yaw}
@@ -1071,7 +1122,27 @@ function placeTrain(sF){for(const c of cars){const f=sF-c.frontOff,rr=f-c.len;co
  if(B&&B.length===2){const zA=Math.min(B[0].z,B[1].z),zB=Math.max(B[0].z,B[1].z);const pA=atL(rr+zA),pB=atL(rr+zB);const d=pB.clone().sub(pA).normalize();c.g.position.copy(pA).addScaledVector(d,-zA);c.g.lookAt(c.g.position.clone().add(d));
   const yaw=Math.atan2(d.x,d.z);for(const b of B)b.g.rotation.y=headingAt(rr+b.z)-yaw}
  else{const a0=atL(rr),a1=atL(f);c.g.position.copy(a0);c.g.lookAt(a1);const P=c.g.userData.pony;if(P)P.g.rotation.y=headingAt(rr+P.z)-Math.atan2(a1.x-a0.x,a1.z-a0.z)}
- const cr=cantAt(f-c.len/2);if(cr)c.g.rotateZ(-cr)}}
+ const cr=cantAt(f-c.len/2);if(cr)c.g.rotateZ(-cr);
+ if(c.lean>1e-3){const p0=tmpV.set(c.leanS*.75,.86,0).applyQuaternion(c.g.quaternion).clone();c.g.rotateZ(-c.leanS*c.lean);c.g.position.add(p0).sub(tmpV.set(c.leanS*.75,.86,0).applyQuaternion(c.g.quaternion))}}}
+/* Too fast in a curve, but not fast enough to go over: the body swings out over the outer rail, the inner wheels lift, it hangs there,
+   and drops back. Each car is a lightly damped swing; past ~22 degrees it cannot come back. A side wind in a sandstorm adds to it. */
+const LEAN_MAX=.385,TILT={max:0,peak:0,say:0,jolt:0,gust:0,gs:1,slow:1};
+function leanReset(){for(const c of cars)c.lean=c.leanV=c.leanP=0;Object.assign(TILT,{max:0,peak:0,say:0,jolt:0,gust:0,slow:1})}
+const leanAng=()=>loco&&loco.lean>1e-3?loco.leanS*loco.lean:0;
+function leanAt(q,off,y){const a=leanAng(),p=laneOff(q);if(!a)return at(q,off+p,y);const px=Math.sign(a)*.75,dx=off-px,dy=y-.86,C=Math.cos(a),S=Math.sin(a);return at(q,p+px+dx*C+dy*S,.86+dy*C-dx*S)}
+function updateLean(dt){const s=state.s,v=state.v,t=state.time;TILT.gust=0;if(state.weather==='sand'&&v>14){TILT.gs=Math.sin(t*.041+2)>=0?1:-1;TILT.gust=.2*Math.max(0,Math.sin(t*.37)+.5*Math.sin(t*.91+1)-.35)}
+ let mx=0,up=0;for(const [i,c] of cars.entries()){const cs=s-c.frontOff-c.len/2,k=K[clamp(Math.round(cs),0,TOTAL)]||0;let q=v*v*Math.abs(k)/TR.derail,sg=k?-Math.sign(k):TILT.gs;
+  if(c.lean===undefined)c.lean=c.leanV=c.leanP=0;c.leanQ=q;q+=!k||sg===TILT.gs?TILT.gust*(k?1:2.1):0;
+  let T=q<=.4?0:.245*Math.pow(Math.min(1,(q-.4)/.6),2.1);if(q>1)T+=(q-1)*1.9;if(T>.002)T*=1+.13*Math.sin(t*5.1+i*1.3)+.07*Math.sin(t*8.3+i*2.1);if(state.safe)T=Math.min(T,.2);
+  if(c.lean<.006)c.leanS=sg;else if(sg!==c.leanS)T=0;
+  c.leanV+=(5.3*(T-c.lean)-.92*c.leanV)*dt;c.lean+=c.leanV*dt;if(state.safe&&c.lean>.3){c.lean=.3;c.leanV=Math.min(0,c.leanV)}c.leanP=Math.max(c.leanP,c.lean);
+  if(c.lean<=0){const hit=-c.leanV;c.lean=0;if(c.leanP>.045&&hit>.06){c.leanV=hit*.3;const near=cam.position.distanceTo(c.g.position)<160;TILT.jolt=Math.max(TILT.jolt,Math.min(1,c.leanP*4)*(i?.35:1));if(near)impactSnd(Math.min(.8,c.leanP*2.6));leanSparks(c,cs,-c.leanS,near?14:5)}else c.leanV=0;c.leanP=c.lean}
+  if(c.lean>.035&&rnd()<dt*40*Math.min(1,c.lean*5))leanSparks(c,cs,c.leanS,2);if(c.lean>.02)up++;mx=Math.max(mx,c.lean)}
+ TILT.max=mx;TILT.peak=Math.max(TILT.peak,mx);TILT.jolt*=Math.exp(-dt*5);
+ if(TILT.peak>.10&&mx<.02&&!up){toast(TILT.peak>.24?'نجوت! رجع القطار على السكة بالقوة':'رجع القطار على السكة',2200);TILT.peak=0}else if(mx<.004)TILT.peak=0;
+ // the worst moments stretch out a little
+ TILT.slow+=((mx>.15?.55:1)-TILT.slow)*Math.min(1,dt*5)}
+function leanSparks(c,cs,sg,n){const q=cs+(rnd()-.5)*c.len*.8,p=at(q,laneOff(q)+sg*.74,.93),b=fwd(q).multiplyScalar(state.v*.35);for(let i=0;i<n;i++)emit(sparks,p.clone(),new THREE.Vector3((rnd()-.5)*3,1+rnd()*3,(rnd()-.5)*3).add(b),.35+rnd()*.4,.3,.08)}
 
 /* ================= particles ================= */
 function makeParticles(n,color,additive,flame){const g=new THREE.BufferGeometry();{const sd=new Float32Array(n);for(let i=0;i<n;i++)sd[i]=(i*0.6180339)%1;g.setAttribute('sd',new THREE.BufferAttribute(sd,1))}g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('alpha',new THREE.BufferAttribute(new Float32Array(n),1));g.setAttribute('size',new THREE.BufferAttribute(new Float32Array(n),1));
@@ -1124,7 +1195,8 @@ function audioUpdate(v,power){if(!AC)return;const t=AC.currentTime;const live=st
  const dsl=DSLK.includes(trainKey),hsr=!dsl&&!STEAMK.includes(trainKey);
  au.o1.frequency.setTargetAtTime(40+v*9,t,.1);au.of.frequency.setTargetAtTime(200+v*28,t,.1);au.og.gain.setTargetAtTime(live&&hsr?(0.02+power*0.09)*(v>0.3||power>0?1:0):0,t,.15);
  au.d1.frequency.setTargetAtTime(28+power*22,t,.4);au.d2.frequency.setTargetAtTime(28.6+power*22.5,t,.4);au.df.frequency.setTargetAtTime(220+power*500,t,.3);au.dg.gain.setTargetAtTime(live&&dsl?0.12+power*0.16:0,t,.3);
- au.wg.gain.setTargetAtTime(live?Math.min(0.12,(v/90)**2*0.12):0,t,.2)}
+ au.wg.gain.setTargetAtTime(live?Math.min(0.12,(v/90)**2*0.12)+TILT.gust*.9:0,t,.2);
+ if(live){const q=state.mode==='drive'?clamp((loco.leanQ||0)-.42,0,.6):0;au.sg.gain.setTargetAtTime(q*.34,t,.12);au.sf.frequency.setTargetAtTime(2100+v*9+Math.sin(t*7)*160,t,.05)}}
 function chuff(gain){if(!AC)return;const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=au.nb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=0.7;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+0.015);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);s.connect(f).connect(g).connect(au.master);s.start(t,Math.random());s.stop(t+0.25)}
 let sndBudget=0;
 function impactSnd(k){recSnd(0,k);if(RP.wait||!AC||sndBudget>6)return;sndBudget++;const t=AC.currentTime;const o=AC.createOscillator();o.frequency.setValueAtTime(70+rnd()*30,t);o.frequency.exponentialRampToValueAtTime(28,t+0.4);const og=AC.createGain();og.gain.setValueAtTime(0.7*k,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.45);o.connect(og).connect(au.master);o.start(t);o.stop(t+0.5);
@@ -1132,12 +1204,12 @@ function impactSnd(k){recSnd(0,k);if(RP.wait||!AC||sndBudget>6)return;sndBudget+
  const m=AC.createOscillator();m.type='triangle';m.frequency.setValueAtTime(380+rnd()*500,t);const mg=AC.createGain();mg.gain.setValueAtTime(0.12*k,t);mg.gain.exponentialRampToValueAtTime(0.001,t+0.5);m.connect(mg).connect(au.master);m.start(t);m.stop(t+0.55)}
 function snapSnd(){recSnd(1,1);if(RP.wait||!AC)return;const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=au.nb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;f.Q.value=6;const g=AC.createGain();g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.15);s.connect(f).connect(g).connect(au.master);s.start(t,rnd());s.stop(t+0.2);
  const o=AC.createOscillator();o.type='square';o.frequency.setValueAtTime(1150,t);o.frequency.exponentialRampToValueAtTime(600,t+0.25);const og=AC.createGain();og.gain.setValueAtTime(0.18,t);og.gain.exponentialRampToValueAtTime(0.001,t+0.3);o.connect(og).connect(au.master);o.start(t);o.stop(t+0.32)}
-function horn(on){if(!AC)return;au.hg.gain.setTargetAtTime(on?0.35:0,AC.currentTime,.03)}
+function horn(on){if(on)hazHorn();if(!AC)return;au.hg.gain.setTargetAtTime(on?0.35:0,AC.currentTime,.03)}
 function crashSound(){if(!AC)return;const t=AC.currentTime;const s=au.noise();const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(2500,t);f.frequency.exponentialRampToValueAtTime(150,t+3.5);const g=AC.createGain();g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.001,t+4);s.connect(f).connect(g).connect(au.master);s.stop(t+4.2);
  const o=AC.createOscillator();o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(30,t+1);const og=AC.createGain();og.gain.setValueAtTime(.8,t);og.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(og).connect(au.master);o.start(t);o.stop(t+1.3)}
 
 /* ================= state & physics ================= */
-const state={crashStyle:'tip',weather:'clear',todMode:'day',tod:0.45,mode:'menu',s:START_FRONT,v:0,odo:0,lever:0,em:false,force:0,time:0,score:1000,overT:0,cp:null,nextCp:2000,camMode:1,crashT:0,crashWhy:'',sideCam:null,chuffN:0,cruise:null,safe:false,route:[],lane:0,
+const state={crashStyle:'tip',haz:'on',weather:'clear',todMode:'day',tod:0.45,mode:'menu',s:START_FRONT,v:0,odo:0,lever:0,em:false,force:0,time:0,score:1000,overT:0,cp:null,nextCp:2000,camMode:1,crashT:0,crashWhy:'',sideCam:null,chuffN:0,cruise:null,safe:false,route:[],lane:0,
  orbit:{yaw:Math.PI+0.5,pitch:0.22,dist:42},look:{yaw:0,pitch:0}};
 const schedule=()=>Math.round(TOTAL/(TR.avg/KMH)+TRIP.length*(38+TR.avg/KMH*1.3));
 function setLever(x){state.lever=clamp(Math.round(x*10)/10,-1,1);if(state.lever>0)state.em=false;drawLever()}
@@ -1154,16 +1226,16 @@ function physics(dt){if(DW){state.v=0;state.force=0;if((state.lever>0||state.cru
  if(state.em)target=-TR.BE;else if(state.cruise!=null)target=state.cruiseF;else if(state.lever>0)target=v>vmax?0:state.lever*Math.min(TR.F,TR.P/Math.max(v,0.5));else target=state.lever*TR.B;
  if(state.weather==='rain')target*=target<0?0.72:0.85;state.force+=(target-state.force)*Math.min(1,dt/(state.em?0.4:1.2));
  const res=v>0.01?TR.A+TR.Bd*v+TR.C*v*v:0;const gA=-9.81*gradeAt(state.s-TRAIN_LEN/2);const acc=(state.force-res)/TR.mass+gA;let nv=v+acc*dt;if(nv<0)nv=0;if(v<=0.01&&acc<=0)nv=0;state.v=nv;state.s+=nv*dt;state.odo+=nv*dt}
-function checkRules(dt){const s=state.s,v=state.v;
- if(!state.safe)for(const [ci,c] of cars.entries()){const cs=s-c.frontOff-c.len/2;const k=Math.abs(K[clamp(Math.round(cs),0,TOTAL)]);if(k>0&&v*v*k>TR.derail){startCrash('curve',`دخلت منعطف نصف قطره ${Math.round(1/k)} م بسرعة ${Math.round(v*KMH)} كم/س، والحد ${limitAt(cs)} كم/س. القوة الجانبية رمت القطار برا السكة.`,ci);return}}
+function checkRules(dt){updateLean(dt);const s=state.s,v=state.v;
+ if(!state.safe)for(const [ci,c] of cars.entries()){const cs=s-c.frontOff-c.len/2;const k=Math.abs(K[clamp(Math.round(cs),0,TOTAL)]);if(k>0&&(v*v*k>TR.derail*1.3||c.lean>LEAN_MAX)){startCrash('curve',`دخلت منعطف نصف قطره ${Math.round(1/k)} م بسرعة ${Math.round(v*KMH)} كم/س، والحد ${limitAt(cs)} كم/س. القوة الجانبية رمت القطار برا السكة.`,ci);return}}
  if(s>=BUFFER_S){if(v>4.2&&!state.safe){startCrash('buffer',`ما وقفت قبل نهاية الخط، وضربت المصد بسرعة ${Math.round(v*KMH)} كم/س.`);return}state.s=BUFFER_S;state.v=0;state.force=Math.min(state.force,0)}
  for(const X of XOVERS){if(!X.sigPassed&&s>=X.s0-250){X.sigPassed=true;if(X.aspect==='red'){state.score-=200;toast('تجاوزت إشارة حمراء! خصم 200 نقطة',2600)}}
   if(!X.passed&&s>=X.s0){X.passed=true;if(X.div){state.route.push({s0:X.s0,from:state.lane,to:1-state.lane});state.lane=1-state.lane;toast(state.lane?'دخلت الخط الثاني، انتبه للقطارات الجاية':'رجعت للخط الأساسي',2400)}}}
  if(!state.safe){for(const t of state.route)if(s>=t.s0&&s<=t.s0+XL+TRAIN_LEN&&v>100/KMH){startCrash('curve',`دخلت التحويلة بسرعة ${Math.round(v*KMH)} كم/س، وحدها 60. القطار طلع من السكة في التحويلة.`,0);return}
   for(const A of AIS){if(A.sF>s+2||A.sF+A.len<s-TRAIN_LEN-2)continue;for(const [ci,c] of cars.entries()){const qf=s-c.frontOff,qr=qf-c.len;const a0=Math.max(qr,A.sF),a1=Math.min(qf,A.sF+A.len);if(a0>a1)continue;let touch=false;for(let q=a0;q<=a1+0.01;q+=1.5)if(Math.abs(laneOff(q)-LANE2)<3.0){touch=true;break}if(!touch)continue;const head=ci===0&&Math.abs(laneOff(s)-LANE2)<3.0;startCrash(head?'collision':'side',head?`دخلت الخط الثاني وكان عليه قطار جاي، وصار تصادم وجه لوجه. سرعتك ${Math.round(v*KMH)} كم/س وسرعته ${Math.round(A.v*KMH)} كم/س.`:`القطار الثاني صدم العربة ${ci+1} من جنبها وهي على التحويلة. سرعتك ${Math.round(v*KMH)} كم/س وسرعته ${Math.round(A.v*KMH)} كم/س.`,ci,A);return}}}
  const danger=Math.abs(laneOff(s))>2.35&&AIS.some(A=>A.sF>s&&A.sF-s<2500);
- const lim=limitAt(s)/KMH;const over=v>lim+5/KMH;$('warn').textContent=danger?'قطار جاي على نفس الخط! ارجع للخط الأساسي':'تجاوزت السرعة!';$('warn').style.display=(over||danger)?'block':'none';$('spd').classList.toggle('over',over);if(over){state.score-=dt*25;state.overT+=dt}
- if(s>state.nextCp&&s<STOP_S-1500&&v>0&&!(TRIP.length&&STATIONS.some(t=>t.mid&&Math.abs(t.stop-s)<700))){state.cp={s,v,time:state.time,score:state.score,lever:state.lever,odo:state.odo,route:state.route.map(t=>({...t})),lane:state.lane,...snapTrip()};state.nextCp+=2000;toast('تم الحفظ ✓',1500)}
+ const HW=hazWarn(),tl=TILT.max>.07;const lim=limitAt(s)/KMH;const over=v>lim+5/KMH;$('warn').textContent=danger?'قطار جاي على نفس الخط! ارجع للخط الأساسي':tl?'القطار يميل! اضغط فرامل':HW||(TILT.gust>.1?'هواء قوي من الجنب! خفف في اللفات':'تجاوزت السرعة!');$('warn').style.display=(over||danger||tl||HW||TILT.gust>.1)?'block':'none';$('spd').classList.toggle('over',over);if(over){state.score-=dt*25;state.overT+=dt}
+ if(s>state.nextCp&&s<STOP_S-1500&&v>0&&!hazOn()&&TILT.max<.03&&!(TRIP.length&&STATIONS.some(t=>t.mid&&Math.abs(t.stop-s)<700))){state.cp={s,v,time:state.time,score:state.score,lever:state.lever,odo:state.odo,route:state.route.map(t=>({...t})),lane:state.lane,...snapTrip()};state.nextCp+=2000;toast('تم الحفظ ✓',1500)}
  if(v===0&&s>ENDST().s0+Math.min(TRAIN_LEN,240)&&s<=BUFFER_S&&state.lever<=0){if(Math.abs(laneOff(s))<1)finish();else if(!state.wrongLaneMsg){state.wrongLaneMsg=1;toast('المحطة على الخط الأساسي، مو الخط الثاني',2500)}}}
 
 /* ================= derailment (coupled cars) ================= */
@@ -1174,7 +1246,7 @@ const RAIL_HOLD=12,CPL_Y=1.3,SLACK=0.15,CPL_K=5;
 function cplLoad(A,snap){A.cf=A.cf*0.8+Math.max(0,snap)*0.2;const u=A.cf*CPL_K;if(u>state.cplMax)state.cplMax=u;
  if(u>TR.cpl&&!A.broken){A.broken=true;crashBang(A);snapSnd();const i=cars.indexOf(A);state.cplBroken.push(u);toast(`انقطعت الوصلة ${i+1}–${i+2}: الشد ${u.toFixed(1)} وقوتها ${TR.cpl}`,2500);return true}return false}
 function invI(c){const rb=c.rb;const R=new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(c.pivot.quaternion));return R.clone().multiply(new THREE.Matrix3().set(1/rb.Ib.x,0,0,0,1/rb.Ib.y,0,0,0,1/rb.Ib.z)).multiply(R.clone().transpose())}
-function trackPose(c){const front=atL(c.sF),rear=atL(c.sF-c.len);poseObj.position.copy(rear);poseObj.lookAt(front);c.pivot.quaternion.copy(poseObj.quaternion);c.pivot.position.copy(rear).lerp(front,0.5);c.pivot.position.y+=c.comY}
+function trackPose(c){const front=atL(c.sF),rear=atL(c.sF-c.len);poseObj.position.copy(rear);poseObj.lookAt(front);c.pivot.quaternion.copy(poseObj.quaternion);c.pivot.position.copy(rear).lerp(front,0.5);c.pivot.position.y+=c.comY;if(c.lean>.002&&!c.tip){c.lean*=.988;const P0=at(c.gs,laneOff(c.gs)+c.leanS*.75,.85);tmpQ.setFromAxisAngle(fwd(c.gs),-c.leanS*c.lean);c.pivot.position.sub(P0).applyQuaternion(tmpQ).add(P0);c.pivot.quaternion.premultiply(tmpQ)}}
 function cplPoint(c,front){return new THREE.Vector3(0,CPL_Y-c.comY,front?c.len/2+GAP/2:-c.len/2-GAP/2).applyQuaternion(c.pivot.quaternion).add(c.pivot.position)}
 function fwdOf(c){return new THREE.Vector3(0,0,1).applyQuaternion(c.pivot.quaternion)}
 // tipping over: the car keeps running along the track while it rolls about its outer rail; past ~70 degrees it leaves the rails and lands on its side
@@ -1187,7 +1259,7 @@ function curveDerail(c,cs,sev,sg){const out=sideV(cs).multiplyScalar(sg);
 function tipStep(c,h){const T=c.tip;T.t+=h;const cs=c.gs;const k=Math.min(1,Math.max(0,T.t)/T.dur);
  // chain reaction: a tipping car drags its coupled neighbours over too; the faster the train, the more cars follow and the sooner
  if(!T.spread&&k>0.4){T.spread=true;const i=cars.indexOf(c);const v=c.vT;for(const [j,ahead] of [[i+1,false]]){const n=cars[j];if(!n||!n.onTrack||n.tip)continue;const intact=ahead?!n.broken:!c.broken;if(!intact)continue;
-   const dep=(T.depth||0)+1,nv=n.vT,ncs=n.sF-n.len/2,nk=Math.abs(K[clamp(Math.round(ncs),0,TOTAL)]);const drag=(nv/28)**2*Math.pow(0.6,dep),bend=nv*nv*nk/TR.derail;if(nv>6&&drag+bend>1){n.tip={t:-(0.1+2.5/Math.max(nv,5)),dur:Math.min(1.0,Math.max(0.5,1.2-nv/90))*(0.9+0.2*rnd()),sg:T.sg,depth:dep};}}}const th=1.22*Math.pow(k,1.5);const sv=sideV(cs),f=fwd(cs);
+   const dep=(T.depth||0)+1,nv=n.vT,ncs=n.sF-n.len/2,nk=Math.abs(K[clamp(Math.round(ncs),0,TOTAL)]);const drag=(nv/28)**2*Math.pow(0.6,dep),bend=nv*nv*nk/TR.derail;if(nv>6&&drag+bend>1){n.tip={t:-(0.1+2.5/Math.max(nv,5)),dur:Math.min(1.0,Math.max(0.5,1.2-nv/90))*(0.9+0.2*rnd()),sg:T.sg,depth:dep};}}}const th=Math.max(1.22*Math.pow(k,1.5),c.leanS===T.sg?c.lean||0:0);const sv=sideV(cs),f=fwd(cs);
  const P0=at(cs,laneOff(cs)+T.sg*0.75,0.85);const axis=UP.clone().cross(sv.clone().multiplyScalar(T.sg)).normalize();const q=new THREE.Quaternion().setFromAxisAngle(axis,th);
  c.pivot.position.sub(P0).applyQuaternion(q).add(P0);c.pivot.quaternion.premultiply(q);
  if(k>=1){const w=1.5*1.22/T.dur;c.tip=null;freeCar(c,f.clone().multiplyScalar(c.vT).addScaledVector(sv,T.sg*1.2),axis.multiplyScalar(w));c.toSide=1;return true}return false}
@@ -1397,6 +1469,7 @@ function startCrash(kind,why,firstIdx=0,ai=null){if(state.mode!=='drive')return;
  if(kind==='curve'){const dirK=Math.sign(K[clamp(Math.round(cs),0,TOTAL)])||1;const out=sv.clone().multiplyScalar(-dirK);
   state.firstDer=firstIdx;curveDerail(c,cs,v*v*Math.abs(K[clamp(Math.round(cs),0,TOTAL)])/TR.derail,-dirK)}
  else if(kind==='side'){const av=ai?ai.v:20;freeCar(c,f.clone().multiplyScalar(v*0.8).addScaledVector(sv,av*0.3+3).setY(0.6),f.clone().multiplyScalar(0.8).addScaledVector(UP,-0.5))}
+ else if(kind==='rocks'||kind==='truck'){const hd=clamp(v/24,.25,1.2)*(kind==='truck'?.8:1);cars.forEach(q=>{q.vT*=kind==='truck'?.93:.86});crashBang(c);impactSnd(1);endCrush(c,1,hd*(c.update?.45:1));state.firstDer=0;if(v>(kind==='truck'?17:9)){if(state.crashStyle==='classic')curveDerail(c,cs,1.2,1);else c.tip={t:-.35-3/Math.max(v,6),dur:.95+.2*rnd(),sg:1}}}
  else{freeCar(c,f.clone().multiplyScalar(v*0.12).setY(1.8),sv.clone().multiplyScalar(-0.7).addScaledVector(UP,(rnd()-.5)*0.6))}
  state.crashKind=kind;{const kk=Math.abs(K[clamp(Math.round(cars[firstIdx].sF-cars[firstIdx].len/2),0,TOTAL)]);state.sharpCrash=kind==='curve'&&kk>1/200}state.crashV0=Math.max(v,ai?ai.v:0);if(ai){wreckAI(ai,kind==='side'?0.6:0.15);impactSnd(1);impactSnd(1);const cl=(v+ai.v)*KMH;if(kind==='collision'){const D=clamp(cl/110,.35,2.1)*(c.update?.45:1);endCrush(c,1,D);const q=ai.list[0];endCrush(q,1,clamp(cl/110,.35,2.1)*(q.update?.45:1));if(cars[1])endCrush(cars[1],1,Math.min(.9,D*.4));endCrush(c,-1,Math.min(.7,D*.3))}if(kind==='collision'&&cl>=BOOM_KMH){const P=c.pivot.position.clone().lerp(ai.list[0].pivot.position,0.5);explode(P,Math.min(1.6,0.8+(cl-BOOM_KMH)/150));state.crashWhy+=` السرعة بينكم ${Math.round(cl)} كم/س، أكثر من ${BOOM_KMH} اللي تتحمله القطارات، فانفجر الوقود.`}}state.cplMax=0;state.cplBroken=[];state.v=0;state.force=0;state.crashCenter=c.pivot.position.clone();state.crashAng=Math.atan2(cam.position.x-state.crashCenter.x,cam.position.z-state.crashCenter.z)}
 const corners=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1])corners.push(new THREE.Vector3(x,y,z));
@@ -1642,7 +1715,7 @@ function steamGauges(dt){const F=loco&&loco.footplate;if(!F)return;const near=ca
 function updateCab(on,p,h,dt){const steam=STEAMK.includes(trainKey),inS=state.camMode===0&&steam&&!state.lean&&state.mode!=='crash';document.body.classList.toggle('incab',!!on||inS);const n=nightU.value;cabU.value=lerp(state.weather==='rain'||state.weather==='sand'?.16:.24,.05,n);CABLAMP.color.setScalar(lerp(.85,.5,n));for(const m of FACEM)m.emissiveIntensity=lerp(.22,.42,n);steamGauges(dt);
  const want=on||inS?50:110;if(cabSun!==want){cabSun=want;Object.assign(sun.shadow.camera,{left:-want,right:want,top:want,bottom:-want});sun.shadow.camera.updateProjectionMatrix()}
  if(!on){cabG.visible=false;return}const kd=DSLK.includes(trainKey)?'classic':'modern',key=kd+TR.vmax;if(cabKey!==key){cabKey=key;buildCab(kd)}cabG.visible=true;
- cabG.position.copy(p);cabG.rotation.set(0,h,0);cabG.rotateZ(-cantAt(state.s));const pw=Math.max(0,state.lever),br=state.em?1.15:Math.max(0,-state.lever);cabLever.rotation.x=-.45+.95*pw;cabLevB.rotation.x=.45-.9*br;
+ cabG.position.copy(p);cabG.rotation.set(0,h,0);cabG.rotateZ(-cantAt(state.s)-leanAng());const pw=Math.max(0,state.lever),br=state.em?1.15:Math.max(0,-state.lever);cabLever.rotation.x=-.45+.95*pw;cabLevB.rotation.x=.45-.9*br;
  const wa=state.weather==='rain'?.03+(.5-.5*Math.cos(state.time*2.9))*1.55:.03;for(const w of cabWipers)w.rotation.z=wa;
  if(cabDials){cabDials[0].userData.set(state.v*KMH,dt);cabDials[1].userData.set(state.em?0:5-br*3.6,dt);cabDials[2].userData.set(pw*100,dt)}cabGT-=dt;if(cabGT<=0){cabGT=1/12;drawGauges()}}
 let cabKey='';
@@ -1650,8 +1723,8 @@ let cabKey='';
 /* ================= cameras ================= */
 const CAMS=['الكابينة','حرة','جنب السكة','طيران حر'];const flyKeys=new Set();
 function updateCamera(dt){if(DW&&DW.look){loco.g.visible=true;$('cab').style.display='none';$('hint').hidden=true;updateCab(false,at(state.s),0,dt);stopCam();cam.updateProjectionMatrix();return}const s=state.s,steamIn=TR.cab.in&&!state.lean,cfg=steamIn?Object.assign({hide:false},TR.cab.in):TR.cab;loco.g.visible=!(state.camMode===0&&cfg.hide);$('cab').style.display='none';$('hint').hidden=state.time>9||state.camMode===2||state.mode!=='drive'||state.cruise!=null;$('hint').textContent=state.camMode===3?'W A S D للحركة، Q و E تحت وفوق، Shift أسرع، والعجلة للسرعة':'اسحب على الشاشة عشان تلف الكاميرا';
- updateCab(state.camMode===0&&cfg.hide&&state.mode!=='crash',at(s-cfg.back,cfg.x+laneOff(s-cfg.back),cfg.y),headingAt(s-cfg.back),dt);
- if(state.camMode===0){const p=at(s-cfg.back,cfg.x+laneOff(s-cfg.back),cfg.y);{const sh=Math.min(1,state.v/40)*0.006;p.y+=Math.sin(state.time*17)*sh+Math.sin(state.time*5.3)*sh*0.7}cam.position.copy(p);const h=headingAt(s)+state.look.yaw,pt=state.look.pitch-0.04;cam.lookAt(p.x+Math.sin(h)*Math.cos(pt)*50,p.y+Math.sin(pt)*50,p.z+Math.cos(h)*Math.cos(pt)*50);cam.rotateZ(cantAt(s));cam.fov=steamIn?70:64}
+ updateCab(state.camMode===0&&cfg.hide&&state.mode!=='crash',leanAt(s-cfg.back,cfg.x,cfg.y),headingAt(s-cfg.back),dt);
+ if(state.camMode===0){const p=leanAt(s-cfg.back,cfg.x,cfg.y);{const sh=Math.min(1,state.v/40)*0.006+TILT.jolt*.03+Math.min(.012,TILT.max*.05);p.y+=Math.sin(state.time*17)*sh+Math.sin(state.time*5.3)*sh*0.7}cam.position.copy(p);const h=headingAt(s)+state.look.yaw,pt=state.look.pitch-0.04;cam.lookAt(p.x+Math.sin(h)*Math.cos(pt)*50,p.y+Math.sin(pt)*50,p.z+Math.cos(h)*Math.cos(pt)*50);cam.rotateZ(cantAt(s)+leanAng());cam.fov=steamIn?70:64}
  else if(state.camMode===1){const o=state.orbit;if(state.mode==='menu'&&!state.dragging)o.yaw+=dt*0.08;const tg=atL(s-7,2.4);const h=headingAt(s)+o.yaw;
   cam.position.set(tg.x+Math.sin(h)*Math.cos(o.pitch)*o.dist,tg.y+Math.sin(o.pitch)*o.dist,tg.z+Math.cos(h)*Math.cos(o.pitch)*o.dist);if(cam.position.y<tg.y-1.4)cam.position.y=tg.y-1.4;cam.lookAt(tg);cam.fov=50}
  else{if(!state.sideCam||s>state.sideCam.s+40||s<state.sideCam.s-900){const cs=Math.min(s+180+rnd()*120,TOTAL-30);state.sideCam={s:cs,p:at(cs,(rnd()<.5?-1:1)*(10+rnd()*8),1.6+rnd()*2)}}cam.position.copy(state.sideCam.p);cam.lookAt(atL(s-8,2.4));cam.fov=34}
@@ -1752,7 +1825,7 @@ function updateStops(dt){moveWalkers(dt);
 
 /* ================= flow ================= */
 function freshCp(){return{trip:null,s:START_FRONT,v:0,time:0,score:1000,lever:0,odo:0,route:[],lane:0}}
-function resetTo(cp){clearCrash();loadTrip(cp);for(const c of AICR){sc.remove(c.pivot||c.g)}AICR=[];state.cruise=null;uiCruise();state.mode='drive';{let vm=cp.v;for(let q=0;q<900;q+=30)vm=Math.min(vm,Math.sqrt((limitAt(cp.s+q)/KMH*1.05)**2+2*.45*q));cp=Object.assign({},cp,{v:vm})}Object.assign(state,{s:cp.s,v:cp.v,time:cp.time,score:cp.score,odo:cp.odo,force:0,em:false,sideCam:null,route:(cp.route||[]).map(t=>({...t})),lane:cp.lane||0});for(const X of XOVERS){X.passed=X.s0<=cp.s;X.sigPassed=X.s0-250<=cp.s;if(!X.passed)X.div=false}clearAI();aiTimer=6;setLever(cp.lever??0);['crashOv','endOv','startOv'].forEach(i=>$(i).hidden=true)}
+function resetTo(cp){clearCrash();leanReset();if(cp.trip)hazRearm(cp.s,cp.v);else planHaz();loadTrip(cp);for(const c of AICR){sc.remove(c.pivot||c.g)}AICR=[];state.cruise=null;uiCruise();state.mode='drive';{let vm=cp.v;for(let q=0;q<900;q+=30)vm=Math.min(vm,Math.sqrt((limitAt(cp.s+q)/KMH*1.05)**2+2*.45*q));cp=Object.assign({},cp,{v:vm})}Object.assign(state,{s:cp.s,v:cp.v,time:cp.time,score:cp.score,odo:cp.odo,force:0,em:false,sideCam:null,route:(cp.route||[]).map(t=>({...t})),lane:cp.lane||0});for(const X of XOVERS){X.passed=X.s0<=cp.s;X.sigPassed=X.s0-250<=cp.s;if(!X.passed)X.div=false}clearAI();aiTimer=6;setLever(cp.lever??0);['crashOv','endOv','startOv'].forEach(i=>$(i).hidden=true)}
 function restart(){state.cp=freshCp();state.nextCp=2000;state.overT=0;resetTo(state.cp);Object.assign(state.cp,snapTrip())}
 function finish(){state.mode='end';const paxN=state.pax,okN=TRIP.filter(t=>t.st===1).length;if(isPax()&&paxN)openStop(null,true);state.cruise=null;uiCruise();const s=state.s;const err=Math.abs(s-STOP_S);const late=state.time-schedule();
  let pts=state.score;pts+=err<3?300:err<10?200:err<30?100:err<80?30:0;pts+=late<=0?150:Math.max(0,150-late*3);pts=Math.max(0,Math.round(pts));
@@ -1760,7 +1833,7 @@ function finish(){state.mode='end';const paxN=state.pax,okN=TRIP.filter(t=>t.st=
  $('eTitle').textContent=err<10?'توقف ممتاز في المحطة':s<STOP_S?'وقفت قبل العلامة':'تجاوزت العلامة';
  $('eStats').innerHTML=`<span>القطار</span><span>${TR.name}</span><span>بُعدك عن علامة التوقف</span><span>${err.toFixed(1)} م</span>${isPax()?`<span>الركاب اللي وصلتهم</span><span>${state.carried}</span>`:''}${TRIP.length?`<span>المحطات اللي وقفت فيها</span><span>${okN} من ${TRIP.length}</span>`:''}<span>وقت الرحلة</span><span>${fmtTime(state.time)}</span><span>الجدول</span><span>${fmtTime(schedule())}</span><span>وقت تجاوز السرعة</span><span>${Math.round(state.overT)} ث</span><span><b>النقاط</b></span><span><b>${pts}</b></span>`;
  const tk=finish.k=(finish.k||0)+1;setTimeout(()=>{if(state.mode==='end'&&finish.k===tk)$('endOv').hidden=false},DW?7000:900)}
-function showMenu(){closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:Math.max(40,TRAIN_LEN*0.35)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;placeTrain(state.s)}
+function showMenu(){leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:Math.max(40,TRAIN_LEN*0.35)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;placeTrain(state.s)}
 function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();state.orbit.dist=Math.max(40,TRAIN_LEN*0.35);placeTrain(state.s)}
 $('trainPick').innerHTML=Object.entries(TRAINS).map(([k,t])=>`<button class="tcard" data-k="${k}" aria-pressed="false"><b>${t.name}</b><span>${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س · وصلة ${t.cpl}</span></button>`).join('');
 document.querySelectorAll('#trainPick .tcard').forEach(b=>b.onclick=()=>pickTrain(b.dataset.k));
@@ -1774,7 +1847,7 @@ function pickMap(k){if(k===mapKey)return;mapKey=k;MP=MAPS[k];try{localStorage.se
  try{const w=localStorage.getItem('desertWx');if(WX[w])state.weather=w;const t=localStorage.getItem('desertTod');if(TD[t])state.todMode=t}catch(e){}
  const mk=(id,obj,key,ls)=>{$(id).innerHTML=Object.entries(obj).map(([k,n])=>`<button class="tcard" data-k="${k}" aria-pressed="${k===state[key]}"><b>${n}</b></button>`).join('');
   document.querySelectorAll('#'+id+' .tcard').forEach(b=>b.onclick=()=>{state[key]=b.dataset.k;try{localStorage.setItem(ls,b.dataset.k)}catch(e){}if(key==='todMode')state.tod=b.dataset.k==='cycle'?0.6:0.45;document.querySelectorAll('#'+id+' .tcard').forEach(x=>x.setAttribute('aria-pressed',x===b))})};
- {const CS={tip:'يميل على جنبه',classic:'ينرمي مستقيم (القديمة)'};try{const c=localStorage.getItem('desertCS');if(CS[c])state.crashStyle=c}catch(e){}mk('csPick',CS,'crashStyle','desertCS')}
+ {const CS={tip:'يميل على جنبه',classic:'ينرمي مستقيم (القديمة)'};try{const c=localStorage.getItem('desertCS');if(CS[c])state.crashStyle=c}catch(e){}mk('csPick',CS,'crashStyle','desertCS');const HZ={on:'صخور وشاحنات',off:'بدون'};try{const c=localStorage.getItem('desertHz');if(HZ[c])state.haz=c}catch(e){}mk('hzPick',HZ,'haz','desertHz')}
  mk('wxPick',WX,'weather','desertWx');mk('todPick',TD,'todMode','desertTod');state.tod=state.todMode==='cycle'?0.6:0.45}
 $('qPick').innerHTML=Object.entries(QUALS).map(([k,q])=>`<button class="tcard" data-q="${k}" aria-pressed="${k===qualKey}"><b>${q.name}</b></button>`).join('');
 document.querySelectorAll('#qPick .tcard').forEach(b=>b.onclick=()=>{const k=b.dataset.q;if(k===qualKey)return;qualKey=k;QUAL=QUALS[k];try{localStorage.setItem('desertQual2',k)}catch(e){}
@@ -1912,7 +1985,7 @@ let fpsN=0,fpsT=performance.now();
 function frame(now){if(now-last<1000/62){requestAnimationFrame(frame);return}
  fpsN++;if(now-fpsT>2500){const fps=fpsN*1000/(now-fpsT);fpsN=0;fpsT=now;window.__fps=fps;}
  const dt=Math.min(0.05,(now-last)/1000);last=now;if(!frame.st||now-frame.st>250){frame.st=now;streamChunks()}
- windU.value+=dt;if(state.mode==='drive'){for(let i=0;i<4;i++)physics(dt/4);state.time+=dt;updateAI(dt);checkRules(dt)}if(state.mode==='drive'||state.mode==='end')updateStops(dt);updateSignals();envUpdate(dt);
+ windU.value+=dt;if(state.mode==='drive'){const dt1=dt*TILT.slow;for(let i=0;i<4;i++)physics(dt1/4);state.time+=dt1;updateAI(dt1);checkRules(dt1)}if(state.mode==='drive'){updateHaz(dt*TILT.slow)}updateCross(dt);if(state.mode==='drive'||state.mode==='end')updateStops(dt);updateSignals();envUpdate(dt);
  if(state.mode==='crash'){if(RP.on)rpFrame(dt);else if(RP.wait)rpWait();else crashUpdate(dt)}
  else{placeTrain(state.s);updateCamera(dt);
   placeLamps();
@@ -1936,7 +2009,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612251229,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612251309,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
