@@ -137,6 +137,42 @@ canvas#gl:active{cursor:grabbing}
 .incab #cluster{left:calc(130px + env(safe-area-inset-left,0px));transform:none;padding:6px 12px;gap:10px}.incab #spd{font-size:34px}.incab .sign{width:38px;height:38px;font-size:13px;border-width:5px}
 @media (max-width:900px),(max-height:520px){.incab #ahead{display:none}.incab #cluster{left:calc(96px + env(safe-area-inset-left,0px))}}
 @media (max-height:520px){.card .row.go{bottom:-14px;margin:0 -20px -14px;padding:8px 20px 10px}.trains{grid-template-columns:repeat(4,1fr);gap:6px}.tcard span{font-size:11px}#slow{box-shadow:inset 0 0 90px 10px rgba(0,0,0,.6)}.big{padding:9px 14px}}
+
+/* start page: picture cards */
+body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
+#startOv{background:linear-gradient(to bottom,rgba(8,10,13,.78),rgba(8,10,13,.93));padding:0;place-items:stretch center}
+#startOv .card{max-width:1180px;border:none;border-radius:0;background:none;padding:22px max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px));touch-action:pan-x pan-y;display:flex;flex-direction:column}
+#startOv .mhead{display:flex;align-items:center;gap:14px;margin-bottom:10px}#startOv .mhead h1{margin:0;flex:1}#startOv .mhead .appl{margin:0}
+#startOv .pickLbl{font-size:17px;margin:4px 0 4px}
+#startOv .trains{gap:12px;margin:4px 0 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+#startOv #trainPick{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.pcard{position:relative;padding:0!important;overflow:hidden;gap:0;border-width:3px;background:#1c222a;transition:transform .15s}
+.pcard:active{transform:scale(.98)}
+.pcard .pic{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#2a323c}
+.pcard .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pcard .pic svg{position:absolute;left:8px;top:8px;width:72px;height:26px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))}
+.pcard .cap{display:flex;flex-direction:column;gap:2px;padding:7px 10px 9px;min-width:0}
+.pcard .cap span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .tspd{font-size:12px}.pcard .tspd i{font-style:normal}
+.pcard[aria-pressed="true"]::after{content:"✓";position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#1b1204;font-weight:800;font-size:15px;display:grid;place-items:center}
+@media (hover:hover){.pcard:hover .pic img{transform:scale(1.05)}.pcard .pic img{transition:transform .3s}}
+.opts{background:#151a20;border:1px solid var(--line);border-radius:14px;margin:0 0 14px}
+.opts summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:16px;list-style:none;display:flex;align-items:center;gap:10px}.opts summary::-webkit-details-marker{display:none}
+.opts summary span{flex:1;font-size:12px;font-weight:500;color:var(--muted)}.opts summary::after{content:"▾";color:var(--accent);font-size:18px}.opts[open] summary::after{content:"▴"}
+.opts summary:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:14px}
+.optG{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 20px;padding:0 14px 6px}#startOv .optG .pickLbl{font-size:13px}
+#startOv .row.go{position:sticky;bottom:0;margin:auto -20px 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom,0px));flex-wrap:nowrap;align-items:center;background:linear-gradient(to top,#0b0e12 80%,transparent)}
+#sel{flex:1.2;min-width:0;display:flex;flex-direction:column;line-height:1.4}#sel b,#sel span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sel b{font-size:16px}#sel span{font-size:13px;color:var(--muted)}
+#startOv .big{white-space:nowrap}
+@media (max-width:640px),(max-height:520px){
+ #startOv .card{padding-top:12px}#startOv .mhead{margin-bottom:4px}#startOv .mhead h1{font-size:22px}#startOv .pickLbl{font-size:14px;margin:0}
+ #startOv .trains,#startOv #trainPick{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(56vw,212px);overflow-x:auto;scroll-snap-type:x proximity;gap:10px;margin:3px -20px 8px;padding:0 20px 4px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
+ #startOv .trains::-webkit-scrollbar{display:none}.pcard{scroll-snap-align:center}
+ #startOv .big{font-size:15px;padding:12px 14px}#sel b{font-size:14px}#sel span{font-size:12px}}
+@media (max-height:520px){#startOv .trains,#startOv #trainPick{grid-auto-columns:158px}.pcard .cap{padding:3px 8px 5px;gap:0}.pcard b{font-size:14px}.pcard .cap span{font-size:11px}#startOv .row.go{padding:8px 20px 8px}#startOv .big{padding:9px 14px}
+ .pcard .cap .inf,.pcard .tspd i{display:none}}
+@media (max-width:640px){#sel{display:none}}
 </style>
 </head>
 <body>
@@ -197,24 +233,19 @@ canvas#gl:active{cursor:grabbing}
 
 <div class="overlay" id="startOv" hidden>
   <div class="card">
-    <h1>قطار الصحراء</h1>
-    <p>اختر الخريطة والقطار. خفف قبل المنعطفات، ووقف عند علامة "قف" في كل محطة عشان يركبون الناس.</p>
+    <div class="mhead"><h1>قطار الصحراء</h1><a class="appl" id="appLink" href="app/" hidden>حمّل التطبيق</a></div>
     <div class="upd" id="upd" hidden><div><b>فيه تحديث جديد</b><span id="updNote"></span></div><button class="big" id="bUpd">تحديث</button></div>
-    <a class="appl" id="appLink" href="app/" hidden>حمّل اللعبة كتطبيق للجوال</a>
-    <div class="pickLbl">الخريطة</div>
+    <div class="pickLbl">اختر الخريطة</div>
     <div class="trains" id="mapPick"></div>
-    <div class="pickLbl">القطار</div>
+    <div class="pickLbl">اختر القطار</div>
     <div class="trains" id="trainPick"></div>
-    <div class="pickLbl">جودة الرسوم</div>
-    <div class="qrow" id="qPick"></div>
-    <div class="pickLbl">طريقة الطيحة</div>
-    <div class="qrow" id="csPick"></div>
-    <div class="pickLbl">مفاجآت في الطريق</div>
-    <div class="qrow" id="hzPick"></div>
-    <div class="pickLbl">الطقس</div>
-    <div class="qrow" id="wxPick"></div>
-    <div class="pickLbl">الوقت</div>
-    <div class="qrow" id="todPick"></div>
+    <details class="opts" id="opts"><summary>الإعدادات<span>الجودة، الطيحة، المفاجآت، الطقس، الوقت</span></summary><div class="optG">
+      <div><div class="pickLbl">جودة الرسوم</div><div class="qrow" id="qPick"></div></div>
+      <div><div class="pickLbl">طريقة الطيحة</div><div class="qrow" id="csPick"></div></div>
+      <div><div class="pickLbl">مفاجآت في الطريق</div><div class="qrow" id="hzPick"></div></div>
+      <div><div class="pickLbl">الطقس</div><div class="qrow" id="wxPick"></div></div>
+      <div><div class="pickLbl">الوقت</div><div class="qrow" id="todPick"></div></div>
+    </div></details>
     <div class="keys">
       <kbd>W / ↑</kbd><span>زيادة الجر</span>
       <kbd>S / ↓</kbd><span>تخفيف ثم فرامل</span>
@@ -224,7 +255,7 @@ canvas#gl:active{cursor:grabbing}
       <kbd>X</kbd><span>مثبت السرعة (وبعدها W و S تغيّر السرعة)</span>
       <kbd>سحب</kbd><span>لف الكاميرا، والعجلة للتقريب</span>
     </div>
-    <div class="row go"><button class="big" id="bStart">ابدأ الرحلة</button><button class="big sec" id="bEditor">اصنع خريطة جديدة</button></div>
+    <div class="row go"><div id="sel"><b></b><span></span></div><button class="big" id="bStart">ابدأ الرحلة</button><button class="big sec" id="bEditor">اصنع خريطة جديدة</button></div>
   </div>
 </div>
 
@@ -350,7 +381,7 @@ const MAPS={
 let CUSTOM=[];try{CUSTOM=JSON.parse(localStorage.getItem('desertCustom')||'[]')}catch(e){}
 function cleanSegs(a){let segs=(Array.isArray(a)?a:[]).map(g=>{if(!g)return null;const o={g:clamp(+g.g||0,-8,8)};if(+g.S>0)o.S=Math.max(1,Math.round(+g.S));else if(+g.R>0&&+g.a>0){o.R=Math.max(40,+g.R);o.a=Math.min(360,+g.a);o.d=+g.d<0?-1:1}else return null;return o}).filter(Boolean);
  let L=segs.reduce((t,g)=>t+(g.S||g.R*g.a*Math.PI/180),0);if(L<1500)segs.push({S:Math.ceil(1500-L),g:0});return segs}
-function customToMap(c){const base=MAPS[c.style]||MAPS.desert;const sg=cleanSegs(c.segs);return Object.assign({},base,{name:c.name||'خريطتي',info:'خريطتي · '+((+c.len||0)/1000).toFixed(1)+' كم',segs:sg,st:Array.isArray(c.st)&&c.st.length>=2?c.st:['محطة البداية','محطة النهاية'],elev:sg.some(g=>g.g)?1:base.elev||0,custom:c.id,mid:null})}
+function customToMap(c){const base=MAPS[c.style]||MAPS.desert;const sg=cleanSegs(c.segs);return Object.assign({},base,{pic:MAPS[c.style]?c.style:'desert',name:c.name||'خريطتي',info:'خريطتي · '+((+c.len||0)/1000).toFixed(1)+' كم',segs:sg,st:Array.isArray(c.st)&&c.st.length>=2?c.st:['محطة البداية','محطة النهاية'],elev:sg.some(g=>g.g)?1:base.elev||0,custom:c.id,mid:null})}
 function registerCustom(){for(const k of Object.keys(MAPS))if(k.startsWith('c_'))delete MAPS[k];for(const c of CUSTOM)MAPS['c_'+c.id]=customToMap(c)}
 registerCustom();
 let mapKey='desert';try{const k=localStorage.getItem('desertMap');if(MAPS[k])mapKey=k}catch(e){}
@@ -1834,15 +1865,21 @@ function finish(){state.mode='end';const paxN=state.pax,okN=TRIP.filter(t=>t.st=
  $('eTitle').textContent=err<10?'توقف ممتاز في المحطة':s<STOP_S?'وقفت قبل العلامة':'تجاوزت العلامة';
  $('eStats').innerHTML=`<span>القطار</span><span>${TR.name}</span><span>بُعدك عن علامة التوقف</span><span>${err.toFixed(1)} م</span>${isPax()?`<span>الركاب اللي وصلتهم</span><span>${state.carried}</span>`:''}${TRIP.length?`<span>المحطات اللي وقفت فيها</span><span>${okN} من ${TRIP.length}</span>`:''}<span>وقت الرحلة</span><span>${fmtTime(state.time)}</span><span>الجدول</span><span>${fmtTime(schedule())}</span><span>وقت تجاوز السرعة</span><span>${Math.round(state.overT)} ث</span><span><b>النقاط</b></span><span><b>${pts}</b></span>`;
  const tk=finish.k=(finish.k||0)+1;setTimeout(()=>{if(state.mode==='end'&&finish.k===tk)$('endOv').hidden=false},DW?7000:900)}
-function showMenu(){leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:Math.max(40,TRAIN_LEN*0.35)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;placeTrain(state.s)}
-function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();state.orbit.dist=Math.max(40,TRAIN_LEN*0.35);placeTrain(state.s)}
-$('trainPick').innerHTML=Object.entries(TRAINS).map(([k,t])=>`<button class="tcard" data-k="${k}" aria-pressed="false"><b>${t.name}</b><span>${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س · وصلة ${t.cpl}</span></button>`).join('');
+function showMenu(){leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:Math.max(40,TRAIN_LEN*0.35)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;selBar();showSel();placeTrain(state.s)}
+function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();selBar();state.orbit.dist=Math.max(40,TRAIN_LEN*0.35);placeTrain(state.s)}
+$('trainPick').innerHTML=Object.entries(TRAINS).map(([k,t])=>`<button class="tcard pcard" data-k="${k}" aria-pressed="false" title="${t.info}"><div class="pic"><img src="tex/t_${k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div><div class="cap"><b>${t.name}</b><span class="inf">${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س<i> · وصلة ${t.cpl}</i></span></div></button>`).join('');
 document.querySelectorAll('#trainPick .tcard').forEach(b=>b.onclick=()=>pickTrain(b.dataset.k));
-function renderMapPick(){$('mapPick').innerHTML=Object.entries(MAPS).map(([k,m])=>`<button class="tcard" data-m="${k}" aria-pressed="${k===mapKey}"><b>${m.custom?'★ ':''}${m.name}</b><span>${m.info}</span></button>`).join('');
+// the shape of the line, drawn small in the corner of its picture
+function routeSvg(segs){let x=0,z=0,h=0;const p=[[0,0]];for(const g of segs){const L=g.S||g.R*g.a*Math.PI/180,n=g.S?1:Math.max(3,Math.ceil(g.a/8));for(let i=0;i<n;i++){const dh=g.S?0:g.d*g.a*Math.PI/180/n;h+=dh/2;x+=Math.sin(h)*L/n;z-=Math.cos(h)*L/n;h+=dh/2;p.push([-z,x])}}
+ const X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),z0=Math.min(...Z),w=Math.max(...X)-x0,d=Math.max(...Z)-z0,k=Math.min(64/(w||1),20/(d||1)),ox=36-w*k/2,oz=13-d*k/2,f=q=>((q[0]-x0)*k+ox).toFixed(1)+' '+((q[1]-z0)*k+oz).toFixed(1),e=f(p[p.length-1]).split(' ');
+ return `<svg viewBox="0 0 72 26" aria-hidden="true"><path d="M${p.map(f).join('L')}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="2.6" fill="#e6a24a"/></svg>`}
+function selBar(){const m=MAPS[mapKey],b=$('sel');if(m&&TR){b.children[0].textContent=TR.name;b.children[1].textContent='في '+m.name}}
+function showSel(){for(const i of['mapPick','trainPick']){const R=$(i),c=R.querySelector('[aria-pressed="true"]');if(c&&R.scrollWidth>R.clientWidth+4){const a=R.getBoundingClientRect(),q=c.getBoundingClientRect();R.scrollLeft+=q.left+q.width/2-a.left-a.width/2}}}
+function renderMapPick(){$('mapPick').innerHTML=Object.entries(MAPS).map(([k,m])=>`<button class="tcard pcard" data-m="${k}" aria-pressed="${k===mapKey}"><div class="pic"><img src="tex/m_${m.pic||k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">${routeSvg(m.segs)}</div><div class="cap"><b>${m.custom?'★ ':''}${m.name}</b><span>${m.info}</span></div></button>`).join('');selBar();
  document.querySelectorAll('#mapPick .tcard').forEach(b=>b.onclick=()=>pickMap(b.dataset.m))}
-renderMapPick();
+renderMapPick();if(innerWidth<640&&innerHeight>720)$('opts').open=true;setTimeout(showSel,300);
 function pickMap(k){if(k===mapKey)return;mapKey=k;MP=MAPS[k];try{localStorage.setItem('desertMap',k)}catch(e){}buildTrack();buildWorld();buildTrain(trainKey);state.sideCam=null;showMenu();
- document.querySelectorAll('#mapPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===k))}
+ document.querySelectorAll('#mapPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===k));showSel()}
 
 {const WX={clear:'صحو',rain:'مطر',sand:'عاصفة رملية'},TD={day:'نهار',night:'ليل',cycle:'يتغير وأنت تسوق'};
  try{const w=localStorage.getItem('desertWx');if(WX[w])state.weather=w;const t=localStorage.getItem('desertTod');if(TD[t])state.todMode=t}catch(e){}
@@ -2010,7 +2047,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612251814,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612251827,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
