@@ -107,7 +107,7 @@ def lever(name,m):
     export(name,[('b',join(L))],40,.2)
 def wiper():
     export('wiper',[('b',join([tube([(0,0,0),(.10,0,.004),(.52,0,.0)],.008,'black',6),box(.68,.012,.03,.52,.012,0,'black',.004,1),cyl(.022,.03,'Y',0,0,0,'dark',12)]))],35,0)
-def backhead():
+def backhead(small=False):
     """steam footplate: boiler front with everything on it. Origin: cab floor level, face at y=0, looking towards -Y"""
     B=.60;R=.88;L=[lathe([(0,-.05),(R-.09,-.05),(R-.02,-.03),(R,.02),(R,.2),(0,.2)],48,'Y',0,0,B,'black')]
     P=[(-.80,-.0),(.80,0),(.86,.62),(-.86,.62)];L.append(prism(P,'Y',-.048,.2,'black',0,0,0))
@@ -132,10 +132,11 @@ def backhead():
     L+=[tube([(.27*math.cos(math.radians(a)),-.12,B-.02+.27*math.sin(math.radians(a))) for a in range(-20,60,8)],.008,'steel',6),cyl(.05,.07,'Y',0,-.09,B-.02,'brass',18)]
     L+=[box(.12,.16,.72,.98,-.30,.36,'black',.03),tube([(.98+.17*math.cos(a*math.pi/14),-.40,.78+.17*math.sin(a*math.pi/14)) for a in range(28)],.012,'steel',8,True)]+[tube([(.98,-.40,.78),(.98+.17*math.cos(a*math.pi/2+.4),-.40,.78+.17*math.sin(a*math.pi/2+.4))],.009,'steel',6) for a in range(4)]+[cyl(.03,.12,'Y',.98,-.36,.78,'brass',12),tube([(.98+.155,-.40,.84),(.98+.155,-.48,.84)],.013,'wood',8)]
     L+=[lathe([(0,0),(.07,0),(.05,.05),(.035,.5),(.055,.56),(.055,.66),(0,.68)],16,'Z',.62,-.34,.0,'black'),tube([(.62,-.34,.64),(.75,-.46,.67)],.012,'brass',8),cyl(.018,.09,'X',.79,-.49,.675,'wood',10)]
-    for s in(-1,1):L+=[box(.36,.34,.06,s*1.06,-1.12,.62,'leather',.025,3),box(.3,.28,.56,s*1.1,-1.12,.3,'wood',.012,1),box(.06,1.2,.045,s*1.28,-.75,1.22,'wood',.015,2)]
-    L+=[box(2.56,2.5,.03,0,-1.35,.045,'wood',.004,1)]+[box(2.56,.008,.034,0,-.2-.18*i,.047,'dark',0) for i in range(13)]
+    for s in(-1,1):L+=[box(.36,.34,.06,s*1.06,-1.12,.62,'leather',.025,3),box(.3,.28,.56,s*1.1,-1.12,.3,'wood',.012,1)]+([] if small else [box(.06,1.2,.045,s*1.28,-.75,1.22,'wood',.015,2)])
+    F=1.35 if small else 2.5;W=2.42 if small else 2.56;L+=[box(W,F,.03,0,-.1-F/2,.045,'wood',.004,1)]+[box(W,.008,.034,0,-.2-.18*i,.047,'dark',0) for i in range(7 if small else 13)]
     L+=[tube([(-.95,-.5,.09),(-.72,-.22,1.0)],.015,'wood',8),box(.24,.30,.02,-.98,-.56,.09,'steel',.01,1,('Y',.2)),lathe([(0,0),(.05,.0),(.06,.03),(.06,.12),(.02,.17),(.018,.2),(0,.2)],14,'Z',-.55,-.2,B+.0,'brass') if False else box(.01,.01,.01,0,0,.3,'dark',0),lathe([(0,0),(.075,0),(.08,.02),(.08,.16),(.05,.2),(.05,.24),(0,.26)],16,'Z',-1.12,-.35,.06,'copper'),tube([(-1.06,-.35,.2),(-.96,-.35,.34)],.008,'copper',6)]
-    export('backhead',[('b',refine(join(L),.3))],36,.5)
+    export('backheadS' if small else 'backhead',[('b',refine(join(L),.3))],36,.5)
+    if small:return
     export('regul',[('b',join([tube([(0,0,0),(.12,-.02,.03),(.34,-.03,.05)],.015,'steel',9),cyl(.022,.11,'X',.38,-.03,.053,'red',12,.008),cyl(.035,.05,'Y',0,0,0,'brass',16)]))],40,.2)
 def cabs():
     cab('cabE',False);cab('cabD',True);lever('levA','black');lever('levB','red');wiper();backhead()

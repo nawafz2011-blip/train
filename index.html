@@ -345,6 +345,8 @@ const TRAINS={
  stream:{cpl:6,name:'الانسيابي',info:'بخاري بغطاء انسيابي و5 عربات',vmax:160,mass:430e3,P:2.8e6,F:250e3,B:320e3,BE:430e3,A:5500,Bd:80,C:4.5,avg:105,safe:0.65,derail:1.59,cab:{back:12,y:3.9,x:1.62,hide:false}},
  green:{cpl:6,name:'الأخضر',info:'بخاري بألواح دخان و5 عربات',vmax:140,mass:410e3,P:2.2e6,F:240e3,B:300e3,BE:400e3,A:5500,Bd:85,C:5.2,avg:90,safe:0.58,derail:1.42,cab:{back:12,y:3.9,x:1.62,hide:false}},
  giant:{cpl:7,name:'العملاق',info:'بخاري شحن ضخم و12 عربة بضاعة',vmax:110,mass:1500e3,P:4.8e6,F:620e3,B:900e3,BE:1.2e6,A:15000,Bd:150,C:11,avg:75,safe:0.5,derail:1.23,cab:{back:12,y:3.9,x:1.62,hide:false}},
+ side:{cpl:6,name:'البنّي الصغير',info:'قاطرة بخار بخزانات جنبية على شكل قاطرة إنجليزية حقيقية من 1913، و4 عربات ركاب',vmax:90,mass:112e3,P:480e3,F:95e3,B:85e3,BE:115e3,A:1900,Bd:30,C:3.6,avg:62,safe:.48,derail:1.18,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ saddle:{cpl:6,name:'أبو سرج',info:'قاطرة مصانع صغيرة خزانها فوق ظهرها، و7 عربات بضاعة',vmax:65,mass:125e3,P:270e3,F:68e3,B:90e3,BE:125e3,A:2200,Bd:34,C:3.8,avg:46,safe:.45,derail:1.10,cab:{back:6,y:3.9,x:1.62,hide:false}},
  steam:{cpl:6,name:'البخاري الكلاسيكي',info:'قاطرة بخار و4 عربات ركاب',vmax:100,mass:330e3,P:1.5e6,F:200e3,B:240e3,BE:330e3,A:5000,Bd:80,C:5,avg:68,safe:0.45,derail:1.10,cab:{back:10.2,y:3.9,x:1.62,hide:false}}
 };
 const DSLK=['diesel','dpass','container','silver','mixed'],FLATK=['commuter','dd','tram'],UNITK=['hsr','super','commuter','thunder','dd','tram'];
@@ -1056,7 +1058,7 @@ const SV={
  green:{lead:2,n:3,RD:0.9,boiler:SP.green,cab:SP.green,smoke:SP.black,trim:M.brass,beam:M.red,spoke:SP.green,num:'3302',defl:SP.green,tender:{len:8.8,body:SP.green,stripe:M.brass,axles:3},cars:{kind:'coach',pal:'green',n:5}},
  giant:{lead:2,n:4,RD:0.85,boiler:SP.black,cab:SP.black,smoke:SP.black,trim:M.steel,beam:SP.black,spoke:M.black,num:'801',defl:SP.black,bigLamp:true,tender:{len:12.5,body:SP.black,stripe:M.steel,axles:5},cars:{kind:'box',n:12}}
 };
-function spokedWheel(r,sx,ph,cw=true,rc=RC,spoke=M.black){const w=new THREE.Group(),big=r>.6,k=r/(big?.85:.48),h=new THREE.Group();const pm=paintM(spoke.color.getHex(),{roughness:.45,clearcoat:.2});for(const {m,g} of modelGeo(big?'drv':'sml')){const e=new THREE.Mesh(g,m==='p1'?pm:M.steel);e.castShadow=big;h.add(e)}h.scale.set(sx,k,k);h.rotation.x=ph;w.add(h);
+function spokedWheel(r,sx,ph,cw=true,rc=RC,spoke=M.black){const w=new THREE.Group(),big=r>.6||cw===2,k=r/(big?.85:.48),h=new THREE.Group();const pm=paintM(spoke.color.getHex(),{roughness:.45,clearcoat:.2});for(const {m,g} of modelGeo(big?'drv':'sml')){const e=new THREE.Mesh(g,m==='p1'?pm:M.steel);e.castShadow=big;h.add(e)}h.scale.set(sx,k,k);h.rotation.x=ph;w.add(h);
  w.userData.r=r;w.userData.abs=true;return w}
 function steamLoco(key){const V=SV[key];const g=new THREE.Group();const RD=V.RD,n=V.n,YA=0.9+RD,YC=YA+0.13;
  const AX=[];for(let i=0;i<n;i++)AX.push(3.25+RD+i*(2*RD+0.22));const m=n===4?2:1,LR=2.9+(RD>0.85?0.2:0);
@@ -1088,6 +1090,22 @@ function steamLoco(key){const V=SV[key];const g=new THREE.Group();const RD=V.RD,
    rodTo(S.ecc,ey,ez,ly,lz);S.link.position.y=YC+0.5;S.link.rotation.x=0.25*Math.sin(ea);rodTo(S.rad,ly+0.1,lz,YC+0.62,cz-0.6)}}
  update(0);
  return{g,len,RD,footplate,front:V.stream?new THREE.Vector3(0,RB+.67,len+.05):new THREE.Vector3(0,BY+1.03,len),half:new THREE.Vector3(1.5,1.6,len/2),comY:2.6,update,chimney:new THREE.Vector3(0,chimY,sbz+0.75),cyl:new THREE.Vector3(0,YC-0.2,cz+0.6),cab:{back:len-2.1,y:RB+1.5,x:1.62,in:{back:len-2.12,y:RB+(V.stream?1.70:1.68),x:.94}}}}
+// two small tank engines after real British prototypes (blender/tank.py holds the same dimensions)
+const TK={side:{m:'tk_e2',RD:.686,AX:[2.4,5.07,7.28],RB:2.3,BY:3.34,top:5.07,cab:3.4,sb:7.67,end:8.35,y0:.4,y1:9.35,num:'113',plate:[1.302,3.05,5.0],col:0x5c3a1e,smoke:SP.black,trim:M.brass,beam:0x9a2a1c},
+ saddle:{m:'tk_saddle',RD:.53,AX:[2.2,4.05],RB:2.1,BY:3.02,top:4.6,cab:2.55,sb:5.77,end:6.15,y0:.35,y1:6.85,num:'7',plate:[1.302,2.62,1.95],rod:1,cz:5.72,LR:2.4,col:0xb9791a,smoke:SP.black,trim:M.brass,beam:0xa3221b}};
+function tankLoco(key){const V=TK[key],g=new THREE.Group(),RD=V.RD,YA=.9+RD,AX=V.AX,n=AX.length,rc=RC*RD/.85,YC=YA+.02,len=V.y1+.3,mid=(AX[0]+AX[n-1])/2,span=AX[n-1]-AX[0];
+ mount(g,V.m,{p1:paintM(V.col),p2:paintM(0x18191b,{roughness:.45,clearcoat:.25}),p3:V.trim,yellow:paintM(V.beam),glass:CLEARG,cream:cabM(0xa9ad9c,{roughness:.6}),black:M.black2});const footplate=steamCab(g,V,V.RB,V.cab-.37);
+ for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.62,.21),new THREE.MeshStandardMaterial({map:plate(V.num,'#1a1a1a','#d8b04a'),metalness:.5,roughness:.4}));p.position.set(s*V.plate[0],V.plate[1],V.plate[2]);p.rotation.y=s*Math.PI/2;g.add(p)}
+ const sides=[],SW={color:new THREE.Color(V.col)};for(const s of[-1,1]){const ph=s<0?0:Math.PI/2;for(const z of AX){const w=spokedWheel(RD,s,ph,2,rc,SW);w.position.set(s*.72,YA,z);g.add(w)}
+  const side=part(g,new THREE.BoxGeometry(.05,.1,span),M.steel,s*.9,YA,mid);for(const z of AX){part(side,new THREE.CylinderGeometry(.105,.105,.08,18),M.steel,0,0,z-mid,0,0,Math.PI/2);part(side,new THREE.CylinderGeometry(.042,.042,.11,10),M.brass,0,0,z-mid,0,0,Math.PI/2)}part(side,new THREE.BoxGeometry(.056,.045,span-.3),M.dark,0,0,0);
+  const S={ph,side};if(V.rod){const LR=V.LR;S.main=part(g,new THREE.BoxGeometry(.05,.11,LR),M.steel,s*1.0,YA,0);for(const q of[-1,1])part(S.main,new THREE.CylinderGeometry(q<0?.125:.085,q<0?.125:.085,.09,18),M.steel,0,0,q*LR/2,0,0,Math.PI/2);S.xh=part(g,new THREE.BoxGeometry(.13,.24,.26),M.steel,s*1.08,YC,0);S.pr=part(g,new THREE.CylinderGeometry(.035,.035,1,8),M.steel,s*1.08,YC,0,Math.PI/2);for(const dy of[-.15,.15])part(g,new THREE.BoxGeometry(.07,.045,.95),M.steel,s*1.08,YC+dy,V.cz-1.05)}sides.push(S)}
+ function update(odo){for(const S of sides){const a=odo/RD+S.ph,dy=-rc*Math.sin(a),dz=rc*Math.cos(a);S.side.position.y=YA+dy;S.side.position.z=mid+dz;if(S.main){const py=YA+dy,pz=AX[0]+dz,zx=pz+Math.sqrt(V.LR**2-(py-YC)**2),pe=V.cz-.58;S.xh.position.z=zx;S.main.position.y=(py+YC)/2;S.main.position.z=(pz+zx)/2;S.main.rotation.x=Math.atan2(-(YC-py),zx-pz);S.pr.position.z=(zx+pe)/2;S.pr.scale.y=Math.max(.05,pe-zx)}}}
+ update(0);
+ return{g,len,RD,footplate,m:key==='side'?1.2:.8,front:new THREE.Vector3(0,V.RB+.34,V.y1),half:new THREE.Vector3(1.35,1.5,len/2),comY:2.4,update,chimney:new THREE.Vector3(0,V.top,V.sb),cyl:new THREE.Vector3(0,YC-.1,V.y1-.5),cab:{back:len-V.cab+1.25,y:V.RB+1.5,x:1.62,in:{back:len-V.cab+1.23,y:V.RB+1.72,x:.92}}}}
+function fourWheel(name,L,ax,mats,hy,comY,o){const g=new THREE.Group();mount(g,name,mats);for(const z of ax)wheelB(g,.46,z);return Object.assign({g,len:L,m:.45,half:new THREE.Vector3(1.3,hy,L/2),comY},o)}
+const coach4=()=>fourWheel('coach4',8.8,[2,6.8],{p1:paintM(0x5c3a1e),p2:paintM(0xe9dfc6),p3:paintM(0x3a2413),roof:paintM(0xb9b8b0,{roughness:.6,clearcoat:.1}),wood:paintM(0x6b4a2c,{roughness:.7,clearcoat:.1})},1.5,2.5,{seats:40,doors:{z:[.15+1.7*.5,.15+1.7*2.5,.15+1.7*4.5],hw:1.3,y:2.1,w:.58,h:1.9,col:0x5c3a1e}});
+const W4=[0x6d7276,0x7a3a24,0x5a5f63,0x8a6a42];const wagon4=i=>fourWheel('wagon4',6,[1.5,4.5],{p1:paintM(W4[i%4],{roughness:.6,clearcoat:.15,dirt:1.3}),p2:paintM(0xd9d6cc),p3:paintM(0x2a2b2d,{roughness:.6}),black:M.coal2},1.15,2.15);
+const van4=i=>fourWheel('van4',6.4,[1.6,4.8],{p1:paintM(i?0x7a3a24:0x6d7276,{roughness:.6,clearcoat:.15,dirt:1.2}),p2:paintM(0xb4b3ab,{roughness:.6,clearcoat:.1}),p3:paintM(0x2a2b2d,{roughness:.6})},1.45,2.5);
 function tender(T,key='steam'){const g=new THREE.Group(),len=T.len,hx=m=>m.color.getHex();mount(g,'tn_'+key,{p1:paintM(hx(T.body)),p3:T.stripe===M.brass||T.stripe===M.steel?T.stripe:paintM(hx(T.stripe)),yellow:paintM(hx(SV[key].beam)),black:M.coal2});
  for(const o of g.children)if(o.userData.det)o.userData.heavy=1;
  for(let i=0;i<T.axles;i++){const z=1.2+i*(len-2.4)/(T.axles-1);const s1=spokedWheel(0.5,-1,0,false,RC,SV[key].spoke),s2=spokedWheel(0.5,1,0,false,RC,SV[key].spoke);s1.position.set(-0.72,1.4,z);s2.position.set(0.72,1.4,z);g.add(s1,s2)}
@@ -1126,6 +1144,7 @@ function makeList0(key){const list=[];
  if(key==='dpass'){list.push(dieselLoco('4207',[0x9a2219,0xefe6d2,0xe6dcc4,'#9a2219'],'fuse'));for(let i=0;i<6;i++)list.push(coach('cream'))}
  if(key==='container'){const lv=[0x2c5a8c,0xe9ecef,0xe8b81e,'#2c5a8c'];list.push(dieselLoco('3110',lv,'diesel'),dieselLoco('3111',lv,'diesel'));for(let i=0;i<12;i++)list.push(containerCar())}
  if(key==='diesel'){list.push(dieselLoco('2045'),dieselLoco('2046'));for(let i=0;i<10;i++)list.push(tankCar(i%3===2))}
+ if(TK[key]){list.push(tankLoco(key));if(key==='side')for(let i=0;i<4;i++)list.push(coach4());else for(let i=0;i<7;i++)list.push(i===3||i===6?van4(i===6):wagon4(i));Object.assign(TR.cab,list[0].cab);TR.cab.x=1.95}
  if(SV[key]){const V=SV[key];list.push(steamLoco(key),tender(V.tender,key));for(let i=0;i<V.cars.n;i++)list.push(V.cars.kind==='box'?boxCar():coach(V.cars.pal));Object.assign(TR.cab,list[0].cab);TR.cab.x=2.05;TR.cab.hide=false}
  list.forEach((v,i)=>{if(!i)return;if(UNITK.includes(key))part(v.g,new THREE.BoxGeometry(key==='tram'?2.2:1.75,2.2,GAP+0.3),M.black2,0,2.4,v.len+GAP/2);else{part(v.g,new THREE.BoxGeometry(0.28,0.28,GAP+0.3),M.dark,0,1.3,v.len+GAP/2);part(v.g,new THREE.BoxGeometry(0.5,0.4,0.25),M.dark,0,1.3,v.len+0.05)}});
  return list}
@@ -1687,7 +1706,7 @@ function weatherFx(dt){const wx=state.weather;
    pos[i*3]=C.x+q[0];pos[i*3+1]=C.y+q[1];pos[i*3+2]=C.z+q[2]}sandFx.m.geometry.attributes.position.needsUpdate=true}}
 /* ================= 3D cab ================= */
 const cabG=new THREE.Group();cabG.visible=false;sc.add(cabG);let cabKind=null,cabGauge=null,cabLever=null,cabGT=0,cabWipers=[];
-const STEAMK=['steam','crimson','stream','green','giant'];
+const STEAMK=['side','saddle','steam','crimson','stream','green','giant'];
 // interiors keep a little light of their own: bounce by day, lamps by night
 
 function cabM(hex,o={}){const k=hex+JSON.stringify(o);if(cabMats[k])return cabMats[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:hex,vertexColors:true,roughness:.7,metalness:0,envMapIntensity:.35},o));m.onBeforeCompile=sh=>{sh.uniforms.uC=cabU;sh.fragmentShader='uniform float uC;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uC;')};m.customProgramCacheKey=()=>'cab';return cabMats[k]=m}
@@ -1742,7 +1761,7 @@ function drawGauges(){if(!cabGauge)return;const g=cabGauge.c.getContext('2d'),v=
  g.fillStyle='#ff6a3a';g.beginPath();g.moveTo(1265,y0-18);g.lineTo(1253,y0+8);g.lineTo(1277,y0+8);g.fill();T(mmss(state.time),1130,328,'600 24px','#c6d2dd');g.strokeStyle='#1b2833';g.lineWidth=3;g.beginPath();g.moveTo(512,10);g.lineTo(512,334);g.moveTo(1024,10);g.lineTo(1024,334);g.stroke();
  cabGauge.t.needsUpdate=true}
 // steam footplate: part of the engine itself, so it shows from outside too
-function steamCab(g,V,RB){const h=new THREE.Group();h.position.set(0,RB-.02,3.0);g.add(h);const bh=cabMount(h,'backhead',{red:cabM(0xa8241c,{roughness:.45}),black:cabM(0x232527,{roughness:.5,metalness:.35,envMapIntensity:.6})});
+function steamCab(g,V,RB,bz=3.0){const h=new THREE.Group();h.position.set(0,RB-.02,bz);g.add(h);const bh=cabMount(h,bz===3?'backhead':'backheadS',{red:cabM(0xa8241c,{roughness:.45}),black:cabM(0x232527,{roughness:.5,metalness:.35,envMapIntensity:.6})});
  const D=[dial3(.121,160,'السرعة','كم/س','steam',8,0),dial3(.082,16,'البخار','bar','steam',8,14),dial3(.082,10,'الفرامل','bar','steam',10,0)];[[0,1.07],[.30,1.16],[-.30,1.16]].forEach(([x,y],i)=>{D[i].position.set(x,y,-.127);D[i].rotation.y=Math.PI;h.add(D[i])});
  const rg=new THREE.Group();rg.position.set(0,.58,-.15);cabMount(rg,'regul',{});h.add(rg);h.traverse(o=>{if(o.isMesh)o.userData.big=0});return{h,D,rg}}
 function steamGauges(dt){const F=loco&&loco.footplate;if(!F)return;const near=cam.position.distanceTo(loco.g.position)<70;F.h.visible=near;if(!near)return;const p=Math.max(0,state.lever);F.D[0].userData.set(state.v*KMH,dt);F.D[1].userData.set(12+p*2.2+Math.sin(state.time*.7)*.3,dt);F.D[2].userData.set(state.em?0:5-Math.max(0,-state.lever)*4,dt);F.rg.rotation.z=-.15-p*.75;FIRE.color.setRGB(1.6+.35*Math.sin(state.time*13)+.25*Math.sin(state.time*31),.55+.12*Math.sin(state.time*17),.10)}
@@ -1792,9 +1811,9 @@ function updateHUD(){const s=state.s,v=state.v;$('spd').textContent=Math.round(v
  if(DW)txt=`<b>${DW.st.name}</b><br>نزل <b>${DW.off||0}</b> وركب <b>${DW.board}</b>`;$('ahead').innerHTML=txt}
 
 /* ================= passenger stops ================= */
-const PAXK=['hsr','super','commuter','thunder','dd','tram','eloco','silver','dpass','crimson','stream','green','steam'],EXPR=['hsr','super','thunder'];
+const PAXK=['hsr','super','commuter','thunder','dd','tram','eloco','silver','dpass','crimson','stream','green','steam','side'],EXPR=['hsr','super','thunder'];
 let TRIP=[],DW=null,WK=null,DOORG=null;
-const isPax=()=>PAXK.includes(trainKey),paxCap=()=>cars.reduce((a,c)=>a+(c.doors?(trainKey==='tram'?40:trainKey==='dd'?96:64):0),0);
+const isPax=()=>PAXK.includes(trainKey),paxCap=()=>cars.reduce((a,c)=>a+(c.doors?(trainKey==='tram'?40:trainKey==='dd'?96:c.seats||64):0),0);
 // fast trains call at every other station only; freight runs through
 function planTrip(){const M=STATIONS.map((t,i)=>i).filter(i=>STATIONS[i].mid);let S=isPax()?M:[];if(EXPR.includes(trainKey)&&S.length>1)S=S.filter((q,i)=>i%2===(S.length>2?1:0));TRIP=S.map(i=>({i,st:0,wait:12+Math.floor(vr()*(isMobile?16:30)),off:0,on:0}));state.pax=isPax()?Math.round(paxCap()*(.18+vr()*.2)):0;state.carried=state.pax;state.told=-1;state.ended=0}
 const nextCall=()=>TRIP.find(t=>!t.st),nextSt=()=>{const c=nextCall();return c?STATIONS[c.i]:ENDST()};
@@ -2049,7 +2068,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612260942,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612261019,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};

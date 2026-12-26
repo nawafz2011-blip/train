@@ -530,6 +530,8 @@ from road import all_road
 go('road',all_road)
 go('eloco',eloco)
 from steam import all_steam,all_rest
+from tank import all_tank
+go('tankeng',all_tank)
 from scenery import scenery
 from cabs import cabs
 from flora import flora
