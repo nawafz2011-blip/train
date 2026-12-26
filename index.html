@@ -328,24 +328,24 @@ function modelGeo(n){if(MGEO[n])return MGEO[n];return MGEO[n]=MAN[n].map(([k,m,p
 
 /* ================= trains ================= */
 const TRAINS={
- super:{cpl:6,name:'الصاروخ',info:'6 عربات، أسرع قطار',vmax:500,mass:450e3,P:26e6,F:480e3,B:620e3,BE:850e3,A:7000,Bd:60,C:5.0,avg:250,safe:1.4,derail:2.9,cab:{back:9.5,y:3.3,x:0,hide:true}},
- hsr:{cpl:6,name:'القطار السريع',info:'كهربائي، 5 عربات',vmax:300,mass:420e3,P:8.8e6,F:320e3,B:440e3,BE:600e3,A:6000,Bd:70,C:6.0,avg:175,safe:1.1,derail:2.5,cab:{back:6.8,y:3.62,x:0,hide:true}},
- commuter:{cpl:5,name:'قطار الضواحي',info:'كهربائي، 4 عربات',vmax:160,mass:220e3,P:3.2e6,F:260e3,B:270e3,BE:360e3,A:3000,Bd:40,C:4,avg:115,safe:0.9,derail:1.7,cab:{back:1.6,y:3.3,x:0,hide:true}},
- diesel:{cpl:7,name:'قطار الديزل',info:'قاطرتين و10 صهاريج',vmax:120,mass:1060e3,P:6.6e6,F:840e3,B:640e3,BE:900e3,A:12000,Bd:120,C:9,avg:92,safe:0.55,derail:0.9,cab:{back:3.9,y:4.3,x:.35,hide:true}},
- eloco:{cpl:6,name:'القاطرة الكهربائية',info:'قاطرة كهربائية و8 عربات ركاب',vmax:200,mass:600e3,P:6.4e6,F:300e3,B:500e3,BE:650e3,A:7000,Bd:80,C:6.5,avg:140,safe:0.9,derail:1.6,cab:{back:1.4,y:3.3,x:0,hide:true}},
- dpass:{cpl:6,name:'ديزل الركاب',info:'قاطرة ديزل انسيابية و6 عربات',vmax:140,mass:520e3,P:3.3e6,F:420e3,B:420e3,BE:560e3,A:7000,Bd:90,C:6,avg:100,safe:0.7,derail:1.2,cab:{back:4.9,y:4.2,x:.35,hide:true}},
- container:{cpl:7,name:'قطار الحاويات',info:'قاطرتين و12 عربة حاويات',vmax:110,mass:1400e3,P:6.6e6,F:900e3,B:820e3,BE:1.15e6,A:15000,Bd:140,C:11,avg:85,safe:0.5,derail:0.85,cab:{back:3.6,y:4.28,x:0.35,hide:true}},
- thunder:{cpl:6,name:'الرعد',info:'كهربائي بأنف عريض، 6 عربات',vmax:360,mass:430e3,P:12e6,F:360e3,B:480e3,BE:640e3,A:6200,Bd:65,C:5.4,avg:200,safe:1.2,derail:2.6,cab:{back:5.4,y:3.6,x:0,hide:true}},
- dd:{cpl:5,name:'أبو دورين',info:'كهربائي بطابقين، 5 عربات',vmax:160,mass:330e3,P:4.6e6,F:330e3,B:360e3,BE:470e3,A:4200,Bd:55,C:5.6,avg:110,safe:.8,derail:1.45,cab:{back:2.0,y:3.95,x:0,hide:true}},
- tram:{cpl:4,name:'الترام',info:'ترام خفيف للمدينة، 4 عربات',vmax:80,mass:96e3,P:1.1e6,F:120e3,B:130e3,BE:180e3,A:1700,Bd:25,C:3.4,avg:55,safe:.9,derail:1.6,cab:{back:1.6,y:3.05,x:0,hide:true}},
- silver:{cpl:6,name:'الفضي',info:'قاطرتين انسيابية و7 عربات ستانلس',vmax:160,mass:640e3,P:5.2e6,F:520e3,B:520e3,BE:700e3,A:7600,Bd:90,C:5.6,avg:115,safe:.75,derail:1.25,cab:{back:4.9,y:4.2,x:.35,hide:true}},
- coal:{cpl:8,name:'قطار الفحم',info:'قاطرتين كهربائية و14 عربة فحم',vmax:100,mass:1700e3,P:10e6,F:980e3,B:980e3,BE:1.3e6,A:17000,Bd:150,C:10,avg:78,safe:.5,derail:.85,cab:{back:1.4,y:3.3,x:0,hide:true}},
- mixed:{cpl:7,name:'المشكّل',info:'ديزل ومعه خشب وفحم وصهاريج وحاويات',vmax:110,mass:1150e3,P:6.4e6,F:860e3,B:700e3,BE:960e3,A:13500,Bd:130,C:10,avg:85,safe:.52,derail:.88,cab:{back:3.9,y:4.3,x:.35,hide:true}},
- crimson:{cpl:6,name:'القرمزي',info:'بخاري أحمر و5 عربات ركاب',vmax:130,mass:420e3,P:2.0e6,F:230e3,B:300e3,BE:400e3,A:5500,Bd:85,C:5.5,avg:85,safe:0.55,derail:0.75,cab:{back:12,y:3.9,x:1.62,hide:false}},
- stream:{cpl:6,name:'الانسيابي',info:'بخاري بغطاء انسيابي و5 عربات',vmax:160,mass:430e3,P:2.8e6,F:250e3,B:320e3,BE:430e3,A:5500,Bd:80,C:4.5,avg:105,safe:0.65,derail:0.9,cab:{back:12,y:3.9,x:1.62,hide:false}},
- green:{cpl:6,name:'الأخضر',info:'بخاري بألواح دخان و5 عربات',vmax:140,mass:410e3,P:2.2e6,F:240e3,B:300e3,BE:400e3,A:5500,Bd:85,C:5.2,avg:90,safe:0.58,derail:0.8,cab:{back:12,y:3.9,x:1.62,hide:false}},
- giant:{cpl:7,name:'العملاق',info:'بخاري شحن ضخم و12 عربة بضاعة',vmax:110,mass:1500e3,P:4.8e6,F:620e3,B:900e3,BE:1.2e6,A:15000,Bd:150,C:11,avg:75,safe:0.5,derail:0.8,cab:{back:12,y:3.9,x:1.62,hide:false}},
- steam:{cpl:6,name:'البخاري الكلاسيكي',info:'قاطرة بخار و4 عربات ركاب',vmax:100,mass:330e3,P:1.5e6,F:200e3,B:240e3,BE:330e3,A:5000,Bd:80,C:5,avg:68,safe:0.45,derail:0.6,cab:{back:10.2,y:3.9,x:1.62,hide:false}}
+ super:{cpl:6,name:'الصاروخ',info:'6 عربات، أسرع قطار',vmax:500,mass:450e3,P:26e6,F:480e3,B:620e3,BE:850e3,A:7000,Bd:60,C:5.0,avg:250,safe:1.4,derail:3.43,cab:{back:9.5,y:3.3,x:0,hide:true}},
+ hsr:{cpl:6,name:'القطار السريع',info:'كهربائي، 5 عربات',vmax:300,mass:420e3,P:8.8e6,F:320e3,B:440e3,BE:600e3,A:6000,Bd:70,C:6.0,avg:175,safe:1.1,derail:2.70,cab:{back:6.8,y:3.62,x:0,hide:true}},
+ commuter:{cpl:5,name:'قطار الضواحي',info:'كهربائي، 4 عربات',vmax:160,mass:220e3,P:3.2e6,F:260e3,B:270e3,BE:360e3,A:3000,Bd:40,C:4,avg:115,safe:0.9,derail:2.21,cab:{back:1.6,y:3.3,x:0,hide:true}},
+ diesel:{cpl:7,name:'قطار الديزل',info:'قاطرتين و10 صهاريج',vmax:120,mass:1060e3,P:6.6e6,F:840e3,B:640e3,BE:900e3,A:12000,Bd:120,C:9,avg:92,safe:0.55,derail:1.35,cab:{back:3.9,y:4.3,x:.35,hide:true}},
+ eloco:{cpl:6,name:'القاطرة الكهربائية',info:'قاطرة كهربائية و8 عربات ركاب',vmax:200,mass:600e3,P:6.4e6,F:300e3,B:500e3,BE:650e3,A:7000,Bd:80,C:6.5,avg:140,safe:0.9,derail:2.21,cab:{back:1.4,y:3.3,x:0,hide:true}},
+ dpass:{cpl:6,name:'ديزل الركاب',info:'قاطرة ديزل انسيابية و6 عربات',vmax:140,mass:520e3,P:3.3e6,F:420e3,B:420e3,BE:560e3,A:7000,Bd:90,C:6,avg:100,safe:0.7,derail:1.72,cab:{back:4.9,y:4.2,x:.35,hide:true}},
+ container:{cpl:7,name:'قطار الحاويات',info:'قاطرتين و12 عربة حاويات',vmax:110,mass:1400e3,P:6.6e6,F:900e3,B:820e3,BE:1.15e6,A:15000,Bd:140,C:11,avg:85,safe:0.5,derail:1.23,cab:{back:3.6,y:4.28,x:0.35,hide:true}},
+ thunder:{cpl:6,name:'الرعد',info:'كهربائي بأنف عريض، 6 عربات',vmax:360,mass:430e3,P:12e6,F:360e3,B:480e3,BE:640e3,A:6200,Bd:65,C:5.4,avg:200,safe:1.2,derail:2.94,cab:{back:5.4,y:3.6,x:0,hide:true}},
+ dd:{cpl:5,name:'أبو دورين',info:'كهربائي بطابقين، 5 عربات',vmax:160,mass:330e3,P:4.6e6,F:330e3,B:360e3,BE:470e3,A:4200,Bd:55,C:5.6,avg:110,safe:.8,derail:1.96,cab:{back:2.0,y:3.95,x:0,hide:true}},
+ tram:{cpl:4,name:'الترام',info:'ترام خفيف للمدينة، 4 عربات',vmax:80,mass:96e3,P:1.1e6,F:120e3,B:130e3,BE:180e3,A:1700,Bd:25,C:3.4,avg:55,safe:.9,derail:2.21,cab:{back:1.6,y:3.05,x:0,hide:true}},
+ silver:{cpl:6,name:'الفضي',info:'قاطرتين انسيابية و7 عربات ستانلس',vmax:160,mass:640e3,P:5.2e6,F:520e3,B:520e3,BE:700e3,A:7600,Bd:90,C:5.6,avg:115,safe:.75,derail:1.84,cab:{back:4.9,y:4.2,x:.35,hide:true}},
+ coal:{cpl:8,name:'قطار الفحم',info:'قاطرتين كهربائية و14 عربة فحم',vmax:100,mass:1700e3,P:10e6,F:980e3,B:980e3,BE:1.3e6,A:17000,Bd:150,C:10,avg:78,safe:.5,derail:1.23,cab:{back:1.4,y:3.3,x:0,hide:true}},
+ mixed:{cpl:7,name:'المشكّل',info:'ديزل ومعه خشب وفحم وصهاريج وحاويات',vmax:110,mass:1150e3,P:6.4e6,F:860e3,B:700e3,BE:960e3,A:13500,Bd:130,C:10,avg:85,safe:.52,derail:1.27,cab:{back:3.9,y:4.3,x:.35,hide:true}},
+ crimson:{cpl:6,name:'القرمزي',info:'بخاري أحمر و5 عربات ركاب',vmax:130,mass:420e3,P:2.0e6,F:230e3,B:300e3,BE:400e3,A:5500,Bd:85,C:5.5,avg:85,safe:0.55,derail:1.35,cab:{back:12,y:3.9,x:1.62,hide:false}},
+ stream:{cpl:6,name:'الانسيابي',info:'بخاري بغطاء انسيابي و5 عربات',vmax:160,mass:430e3,P:2.8e6,F:250e3,B:320e3,BE:430e3,A:5500,Bd:80,C:4.5,avg:105,safe:0.65,derail:1.59,cab:{back:12,y:3.9,x:1.62,hide:false}},
+ green:{cpl:6,name:'الأخضر',info:'بخاري بألواح دخان و5 عربات',vmax:140,mass:410e3,P:2.2e6,F:240e3,B:300e3,BE:400e3,A:5500,Bd:85,C:5.2,avg:90,safe:0.58,derail:1.42,cab:{back:12,y:3.9,x:1.62,hide:false}},
+ giant:{cpl:7,name:'العملاق',info:'بخاري شحن ضخم و12 عربة بضاعة',vmax:110,mass:1500e3,P:4.8e6,F:620e3,B:900e3,BE:1.2e6,A:15000,Bd:150,C:11,avg:75,safe:0.5,derail:1.23,cab:{back:12,y:3.9,x:1.62,hide:false}},
+ steam:{cpl:6,name:'البخاري الكلاسيكي',info:'قاطرة بخار و4 عربات ركاب',vmax:100,mass:330e3,P:1.5e6,F:200e3,B:240e3,BE:330e3,A:5000,Bd:80,C:5,avg:68,safe:0.45,derail:1.10,cab:{back:10.2,y:3.9,x:1.62,hide:false}}
 };
 const DSLK=['diesel','dpass','container','silver','mixed'],FLATK=['commuter','dd','tram'],UNITK=['hsr','super','commuter','thunder','dd','tram'];
 let TR=TRAINS.hsr,trainKey='hsr';
@@ -408,6 +408,8 @@ function buildTrack(){X=[0];Z=[0];HD=[0];K=[0];const GR=[0];let x=0,z=0,h=0,gr=0
  CROSS=[];if(!MP.elev&&!MP.cliff){let last=-1e9;const lim=clamp(Math.floor(TOTAL/4000),1,12);for(let q=1910;q<TOTAL-1500&&CROSS.length<lim;q+=60){if(q-last<3000||!straight(q,170)||STATIONS.some(t=>q>t.s0-380&&q<t.s1+380)||XOVERS.some(x=>q>x.s0-330&&q<x.s0+XL+80))continue;CROSS.push({s:q,k:0});last=q}}}
 const straight=(q,w)=>{for(let r=q-w;r<=q+w;r+=10)if(K[clamp(r,0,TOTAL)]!==0)return false;return true};
 try{buildTrack();if(!(TOTAL>100)||!isFinite(X[TOTAL]))throw 0}catch(e){mapKey='desert';MP=MAPS.desert;buildTrack()}
+// curvature the train really follows: the line itself plus the S-curve of a crossover (scaled so every train passes it calmly at the posted 60)
+function kAt(cs){let k=K[clamp(Math.round(cs),0,TOTAL)]||0;for(const t of state.route){const u=(cs-t.s0)/XL;if(u>0&&u<1)k+=LANE2*(t.to-t.from)*(6-12*u)/(XL*XL)*TR.safe*.7}return k}
 function zoneLim(z){return Math.min(TR.vmax,Math.floor(Math.sqrt(TR.safe*z.R)*KMH/10)*10)}
 function limitAt(s){let l=TR.vmax;for(const z of ZONES)if(s>=z.s0-30&&s<=z.s1+30){l=zoneLim(z);break}
  if(typeof state!=='undefined'){for(const X of XOVERS)if(X.div&&s>=X.s0-30&&s<=X.s0+XL+30)l=Math.min(l,60);for(const t of state.route)if(s>=t.s0-30&&s<=t.s0+XL+30)l=Math.min(l,60)}return l}
@@ -1162,9 +1164,9 @@ function leanReset(){for(const c of cars)c.lean=c.leanV=c.leanP=0;Object.assign(
 const leanAng=()=>loco&&loco.lean>1e-3?loco.leanS*loco.lean:0;
 function leanAt(q,off,y){const a=leanAng(),p=laneOff(q);if(!a)return at(q,off+p,y);const px=Math.sign(a)*.75,dx=off-px,dy=y-.86,C=Math.cos(a),S=Math.sin(a);return at(q,p+px+dx*C+dy*S,.86+dy*C-dx*S)}
 function updateLean(dt){const s=state.s,v=state.v,t=state.time;TILT.gust=0;if(state.weather==='sand'&&v>14){TILT.gs=Math.sin(t*.041+2)>=0?1:-1;TILT.gust=.2*Math.max(0,Math.sin(t*.37)+.5*Math.sin(t*.91+1)-.35)}
- let mx=0,up=0;for(const [i,c] of cars.entries()){const cs=s-c.frontOff-c.len/2,k=K[clamp(Math.round(cs),0,TOTAL)]||0;let q=v*v*Math.abs(k)/TR.derail,sg=k?-Math.sign(k):TILT.gs;
-  if(c.lean===undefined)c.lean=c.leanV=c.leanP=0;c.leanQ=q;q+=!k||sg===TILT.gs?TILT.gust*(k?1:2.1):0;
-  let T=q<=.4?0:.245*Math.pow(Math.min(1,(q-.4)/.6),2.1);if(q>1)T+=(q-1)*1.9;if(T>.002)T*=1+.13*Math.sin(t*5.1+i*1.3)+.07*Math.sin(t*8.3+i*2.1);if(state.safe)T=Math.min(T,.2);
+ let mx=0,up=0;for(const [i,c] of cars.entries()){const cs=s-c.frontOff-c.len/2,k=kAt(cs);let q=v*v*Math.abs(k)/TR.derail,sg=k?-Math.sign(k):TILT.gs;
+  if(c.lean===undefined)c.lean=c.leanV=c.leanP=0;c.leanQ=q;if(q<.96)q=Math.min(.96,q+(!k||sg===TILT.gs?TILT.gust*(k?1:2.1):0));
+  let T=q<=.42?0:.222*Math.pow(Math.min(1,(q-.42)/.58),1.45);if(q>1)T+=(q-1)*1.5;if(T>.002)T*=1+.13*Math.sin(t*5.1+i*1.3)+.07*Math.sin(t*8.3+i*2.1);if(state.safe)T=Math.min(T,.2);
   if(c.lean<.006)c.leanS=sg;else if(sg!==c.leanS)T=0;
   c.leanV+=(5.3*(T-c.lean)-.92*c.leanV)*dt;c.lean+=c.leanV*dt;if(state.safe&&c.lean>.3){c.lean=.3;c.leanV=Math.min(0,c.leanV)}c.leanP=Math.max(c.leanP,c.lean);
   if(c.lean<=0){const hit=-c.leanV;c.lean=0;if(c.leanP>.045&&hit>.06){c.leanV=hit*.3;const near=cam.position.distanceTo(c.g.position)<160;TILT.jolt=Math.max(TILT.jolt,Math.min(1,c.leanP*4)*(i?.35:1));if(near)impactSnd(Math.min(.8,c.leanP*2.6));leanSparks(c,cs,-c.leanS,near?14:5)}else c.leanV=0;c.leanP=c.lean}
@@ -1258,11 +1260,11 @@ function physics(dt){if(DW){state.v=0;state.force=0;if((state.lever>0||state.cru
  if(state.weather==='rain')target*=target<0?0.72:0.85;state.force+=(target-state.force)*Math.min(1,dt/(state.em?0.4:1.2));
  const res=v>0.01?TR.A+TR.Bd*v+TR.C*v*v:0;const gA=-9.81*gradeAt(state.s-TRAIN_LEN/2);const acc=(state.force-res)/TR.mass+gA;let nv=v+acc*dt;if(nv<0)nv=0;if(v<=0.01&&acc<=0)nv=0;state.v=nv;state.s+=nv*dt;state.odo+=nv*dt}
 function checkRules(dt){updateLean(dt);const s=state.s,v=state.v;
- if(!state.safe)for(const [ci,c] of cars.entries()){const cs=s-c.frontOff-c.len/2;const k=Math.abs(K[clamp(Math.round(cs),0,TOTAL)]);if(k>0&&(v*v*k>TR.derail*1.3||c.lean>LEAN_MAX)){startCrash('curve',`دخلت منعطف نصف قطره ${Math.round(1/k)} م بسرعة ${Math.round(v*KMH)} كم/س، والحد ${limitAt(cs)} كم/س. القوة الجانبية رمت القطار برا السكة.`,ci);return}}
+ if(!state.safe)for(const [ci,c] of cars.entries()){const cs=s-c.frontOff-c.len/2;const k=Math.abs(kAt(cs)),sw=state.route.some(t=>cs>t.s0&&cs<t.s0+XL);if(k>0&&(v*v*k>TR.derail*1.35||c.lean>LEAN_MAX)){startCrash('curve',sw?`دخلت التحويلة بسرعة ${Math.round(v*KMH)} كم/س، وحدها 60. القطار مال وانقلب فيها.`:`دخلت منعطف نصف قطره ${Math.round(1/k)} م بسرعة ${Math.round(v*KMH)} كم/س، والحد ${limitAt(cs)} كم/س. القوة الجانبية رمت القطار برا السكة.`,ci);return}}
  if(s>=BUFFER_S){if(v>4.2&&!state.safe){startCrash('buffer',`ما وقفت قبل نهاية الخط، وضربت المصد بسرعة ${Math.round(v*KMH)} كم/س.`);return}state.s=BUFFER_S;state.v=0;state.force=Math.min(state.force,0)}
  for(const X of XOVERS){if(!X.sigPassed&&s>=X.s0-250){X.sigPassed=true;if(X.aspect==='red'){state.score-=200;toast('تجاوزت إشارة حمراء! خصم 200 نقطة',2600)}}
   if(!X.passed&&s>=X.s0){X.passed=true;if(X.div){state.route.push({s0:X.s0,from:state.lane,to:1-state.lane});state.lane=1-state.lane;toast(state.lane?'دخلت الخط الثاني، انتبه للقطارات الجاية':'رجعت للخط الأساسي',2400)}}}
- if(!state.safe){for(const t of state.route)if(s>=t.s0&&s<=t.s0+XL+TRAIN_LEN&&v>100/KMH){startCrash('curve',`دخلت التحويلة بسرعة ${Math.round(v*KMH)} كم/س، وحدها 60. القطار طلع من السكة في التحويلة.`,0);return}
+ if(!state.safe){
   for(const A of AIS){if(A.sF>s+2||A.sF+A.len<s-TRAIN_LEN-2)continue;for(const [ci,c] of cars.entries()){const qf=s-c.frontOff,qr=qf-c.len;const a0=Math.max(qr,A.sF),a1=Math.min(qf,A.sF+A.len);if(a0>a1)continue;let touch=false;for(let q=a0;q<=a1+0.01;q+=1.5)if(Math.abs(laneOff(q)-LANE2)<3.0){touch=true;break}if(!touch)continue;const head=ci===0&&Math.abs(laneOff(s)-LANE2)<3.0;startCrash(head?'collision':'side',head?`دخلت الخط الثاني وكان عليه قطار جاي، وصار تصادم وجه لوجه. سرعتك ${Math.round(v*KMH)} كم/س وسرعته ${Math.round(A.v*KMH)} كم/س.`:`القطار الثاني صدم العربة ${ci+1} من جنبها وهي على التحويلة. سرعتك ${Math.round(v*KMH)} كم/س وسرعته ${Math.round(A.v*KMH)} كم/س.`,ci,A);return}}}
  const danger=Math.abs(laneOff(s))>2.35&&AIS.some(A=>A.sF>s&&A.sF-s<2500);
  const HW=hazWarn(),tl=TILT.max>.07;const lim=limitAt(s)/KMH;const over=v>lim+5/KMH;$('warn').textContent=danger?'قطار جاي على نفس الخط! ارجع للخط الأساسي':tl?'القطار يميل! اضغط فرامل':HW||(TILT.gust>.1?'هواء قوي من الجنب! خفف في اللفات':'تجاوزت السرعة!');$('warn').style.display=(over||danger||tl||HW||TILT.gust>.1)?'block':'none';$('spd').classList.toggle('over',over);if(over){state.score-=dt*25;state.overT+=dt}
@@ -1498,8 +1500,8 @@ function startCrash(kind,why,firstIdx=0,ai=null){if(state.mode!=='drive')return;
  cars.forEach(c=>{const com=new THREE.Vector3(0,c.comY,c.len/2);const pivot=new THREE.Object3D();c.g.updateMatrixWorld();pivot.position.copy(c.g.localToWorld(com.clone()));pivot.quaternion.copy(c.g.quaternion);sc.add(pivot);pivot.attach(c.g);c.pivot=pivot;
   const h=c.half;c.toSide=0;c.ventT=0;c.tip=null;c.onTrack=true;c.sF=s-c.frontOff;c.vT=v;c.gs=c.sF-c.len/2;setGround(c);fxInit(c);c.broken=false;c.sideDone=false;c.cf=0;c.rb={vel:fwd(c.sF-c.len/2).multiplyScalar(v),ang:new THREE.Vector3(),Ib:new THREE.Vector3(((2*h.y)**2+(2*h.z)**2)/12,((2*h.x)**2+(2*h.z)**2)/12,((2*h.x)**2+(2*h.y)**2)/12)}});
  const c=cars[firstIdx];const cs=c.sF-c.len/2;const f=fwd(cs),sv=sideV(cs);
- if(kind==='curve'){const dirK=Math.sign(K[clamp(Math.round(cs),0,TOTAL)])||1;const out=sv.clone().multiplyScalar(-dirK);
-  state.firstDer=firstIdx;curveDerail(c,cs,v*v*Math.abs(K[clamp(Math.round(cs),0,TOTAL)])/TR.derail,-dirK)}
+ if(kind==='curve'){const dirK=Math.sign(kAt(cs))||1;const out=sv.clone().multiplyScalar(-dirK);
+  state.firstDer=firstIdx;curveDerail(c,cs,v*v*Math.abs(kAt(cs))/TR.derail,-dirK)}
  else if(kind==='side'){const av=ai?ai.v:20;freeCar(c,f.clone().multiplyScalar(v*0.8).addScaledVector(sv,av*0.3+3).setY(0.6),f.clone().multiplyScalar(0.8).addScaledVector(UP,-0.5))}
  else if(kind==='rocks'||kind==='truck'){const hd=clamp(v/24,.25,1.2)*(kind==='truck'&&!state.truckL?.8:1);cars.forEach(q=>{q.vT*=kind==='truck'?TR.mass/(TR.mass+(state.truckL?36e3:12e3)):.86});crashBang(c);impactSnd(1);endCrush(c,1,hd*(c.update?.45:1));state.firstDer=0;if(v>(kind==='truck'?truckV():9)){if(state.crashStyle==='classic')curveDerail(c,cs,1.2,1);else c.tip={t:-.35-3/Math.max(v,6),dur:.95+.2*rnd(),sg:1,spread:kind==='truck'&&!state.truckL}}}
  else{freeCar(c,f.clone().multiplyScalar(v*0.12).setY(1.8),sv.clone().multiplyScalar(-0.7).addScaledVector(UP,(rnd()-.5)*0.6))}
@@ -2047,7 +2049,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612251827,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612260942,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
