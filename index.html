@@ -145,7 +145,7 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
 #startOv .mhead{display:flex;align-items:center;gap:14px;margin-bottom:10px}#startOv .mhead h1{margin:0;flex:1}#startOv .mhead .appl{margin:0}
 #startOv .pickLbl{font-size:17px;margin:4px 0 4px}
 #startOv .trains{gap:12px;margin:4px 0 16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
-#startOv #trainPick{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+#startOv #trainPick,#startOv #trainPick2{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
 .pcard{position:relative;padding:0!important;overflow:hidden;gap:0;border-width:3px;background:#1c222a;transition:transform .15s}
 .pcard:active{transform:scale(.98)}
 .pcard .pic{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#2a323c}
@@ -167,10 +167,10 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
 #startOv .big{white-space:nowrap}
 @media (max-width:640px),(max-height:520px){
  #startOv .card{padding-top:12px}#startOv .mhead{margin-bottom:4px}#startOv .mhead h1{font-size:22px}#startOv .pickLbl{font-size:14px;margin:0}
- #startOv .trains,#startOv #trainPick{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(56vw,212px);overflow-x:auto;scroll-snap-type:x proximity;gap:10px;margin:3px -20px 8px;padding:0 20px 4px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
+ #startOv .trains,#startOv #trainPick,#startOv #trainPick2{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(56vw,212px);overflow-x:auto;scroll-snap-type:x proximity;gap:10px;margin:3px -20px 8px;padding:0 20px 4px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
  #startOv .trains::-webkit-scrollbar{display:none}.pcard{scroll-snap-align:center}
  #startOv .big{font-size:15px;padding:12px 14px}#sel b{font-size:14px}#sel span{font-size:12px}}
-@media (max-height:520px){#startOv .trains,#startOv #trainPick{grid-auto-columns:158px}.pcard .cap{padding:3px 8px 5px;gap:0}.pcard b{font-size:14px}.pcard .cap span{font-size:11px}#startOv .row.go{padding:8px 20px 8px}#startOv .big{padding:9px 14px}
+@media (max-height:520px){#startOv .trains,#startOv #trainPick,#startOv #trainPick2{grid-auto-columns:158px}.pcard .cap{padding:3px 8px 5px;gap:0}.pcard b{font-size:14px}.pcard .cap span{font-size:11px}#startOv .row.go{padding:8px 20px 8px}#startOv .big{padding:9px 14px}
  .pcard .cap .inf,.pcard .tspd i{display:none}}
 @media (max-width:640px){#sel{display:none}}
 </style>
@@ -239,6 +239,8 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
     <div class="trains" id="mapPick"></div>
     <div class="pickLbl">اختر القطار</div>
     <div class="trains" id="trainPick"></div>
+    <div class="pickLbl">على شكل قطارات إنجليزية حقيقية</div>
+    <div class="trains" id="trainPick2"></div>
     <details class="opts" id="opts"><summary>الإعدادات<span>الجودة، الطيحة، المفاجآت، الطقس، الوقت</span></summary><div class="optG">
       <div><div class="pickLbl">جودة الرسوم</div><div class="qrow" id="qPick"></div></div>
       <div><div class="pickLbl">طريقة الطيحة</div><div class="qrow" id="csPick"></div></div>
@@ -347,6 +349,13 @@ const TRAINS={
  giant:{cpl:7,name:'العملاق',info:'بخاري شحن ضخم و12 عربة بضاعة',vmax:110,mass:1500e3,P:4.8e6,F:620e3,B:900e3,BE:1.2e6,A:15000,Bd:150,C:11,avg:75,safe:0.5,derail:1.23,cab:{back:12,y:3.9,x:1.62,hide:false}},
  side:{cpl:6,name:'البنّي الصغير',info:'قاطرة بخار بخزانات جنبية على شكل قاطرة إنجليزية حقيقية من 1913، و4 عربات ركاب',vmax:90,mass:112e3,P:480e3,F:95e3,B:85e3,BE:115e3,A:1900,Bd:30,C:3.6,avg:62,safe:.48,derail:1.18,cab:{back:8,y:3.9,x:1.62,hide:false}},
  saddle:{cpl:6,name:'أبو سرج',info:'قاطرة مصانع صغيرة خزانها فوق ظهرها، و7 عربات بضاعة',vmax:65,mass:125e3,P:270e3,F:68e3,B:90e3,BE:125e3,A:2200,Bd:34,C:3.8,avg:46,safe:.45,derail:1.10,cab:{back:6,y:3.9,x:1.62,hide:false}},
+ ly28:{cpl:6,name:'الكادح الأسود',info:'قاطرة بضاعة على شكل L&YR Class 28 الإنجليزية من 1909، و9 عربات',vmax:90,mass:185e3,P:680e3,F:135e3,B:140e3,BE:190e3,A:2960,Bd:46,C:4.6,avg:62,safe:0.48,derail:1.18,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ k2:{cpl:6,name:'العجوز الأحمر',info:'قاطرة ركاب أنيقة على شكل Furness K2 من 1896، و5 عربات قديمة',vmax:110,mass:138e3,P:560e3,F:90e3,B:104e3,BE:142e3,A:2208,Bd:34,C:4.6,avg:75,safe:0.5,derail:1.23,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ five:{cpl:6,name:'الأسود القوي',info:'على شكل LMS Class 5 من 1934، و6 عربات ركاب',vmax:145,mass:330e3,P:1500e3,F:200e3,B:250e3,BE:339e3,A:5280,Bd:82,C:4.6,avg:100,safe:0.6,derail:1.47,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ a3:{cpl:6,name:'ملك السرعة',info:'قاطرة سريعة ضخمة على شكل LNER A3، و7 عربات',vmax:160,mass:410e3,P:2200e3,F:250e3,B:311e3,BE:422e3,A:6560,Bd:102,C:4.6,avg:110,safe:0.64,derail:1.57,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ c53:{cpl:6,name:'الصندوق الخشبي',info:'قاطرة ترام مغطاة على شكل GER C53 من 1903، و4 عربات',vmax:45,mass:82e3,P:170e3,F:48e3,B:62e3,BE:84e3,A:1312,Bd:20,C:4.6,avg:31,safe:0.42,derail:1.03,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ single:{cpl:6,name:'أبو عجلة عملاقة',info:'عجلتها أطول من الرجال! على شكل GNR Stirling Single من 1870، و5 عربات',vmax:130,mass:150e3,P:700e3,F:85e3,B:114e3,BE:154e3,A:2400,Bd:37,C:4.6,avg:89,safe:0.52,derail:1.27,cab:{back:8,y:3.9,x:1.62,hide:false}},
+ w57:{cpl:6,name:'أبو جيبين',info:'خزاناته معلقة على الجنبين، على شكل GWR 5700 من 1929، و3 عربات ركاب',vmax:95,mass:150e3,P:560e3,F:110e3,B:114e3,BE:154e3,A:2400,Bd:37,C:4.6,avg:65,safe:0.5,derail:1.23,cab:{back:8,y:3.9,x:1.62,hide:false}},
  steam:{cpl:6,name:'البخاري الكلاسيكي',info:'قاطرة بخار و4 عربات ركاب',vmax:100,mass:330e3,P:1.5e6,F:200e3,B:240e3,BE:330e3,A:5000,Bd:80,C:5,avg:68,safe:0.45,derail:1.10,cab:{back:10.2,y:3.9,x:1.62,hide:false}}
 };
 const DSLK=['diesel','dpass','container','silver','mixed'],FLATK=['commuter','dd','tram'],UNITK=['hsr','super','commuter','thunder','dd','tram'];
@@ -1091,19 +1100,33 @@ function steamLoco(key){const V=SV[key];const g=new THREE.Group();const RD=V.RD,
  update(0);
  return{g,len,RD,footplate,front:V.stream?new THREE.Vector3(0,RB+.67,len+.05):new THREE.Vector3(0,BY+1.03,len),half:new THREE.Vector3(1.5,1.6,len/2),comY:2.6,update,chimney:new THREE.Vector3(0,chimY,sbz+0.75),cyl:new THREE.Vector3(0,YC-0.2,cz+0.6),cab:{back:len-2.1,y:RB+1.5,x:1.62,in:{back:len-2.12,y:RB+(V.stream?1.70:1.68),x:.94}}}}
 // two small tank engines after real British prototypes (blender/tank.py holds the same dimensions)
-const TK={side:{m:'tk_e2',RD:.686,AX:[2.4,5.07,7.28],RB:2.3,BY:3.34,top:5.07,cab:3.4,sb:7.67,end:8.35,y0:.4,y1:9.35,num:'113',plate:[1.302,3.05,5.0],col:0x5c3a1e,smoke:SP.black,trim:M.brass,beam:0x9a2a1c},
+const TK={
+ ly28:{m:'tk_ly28',RD:.775,AX:[2.8,5.42,7.78],RB:2.32,BY:3.42,top:4.95,cab:2.3,sb:8.67,y1:9.9,num:'1257',plate:[1.302,3.0,1.75],col:0x1b1c1f,trim:M.brass,beam:0xa3221b,w:1.1,ten:'t3',cars:'w9'},
+ k2:{m:'tk_k2',RD:.914,AX:[2.95,5.55],RB:2.36,BY:3.36,top:5.05,cab:2.2,sb:8.37,y1:9.95,lead:[7.4,9.2],lr:.53,num:'36',plate:[1.302,3.0,1.65],col:0x6e1f16,trim:M.brass,beam:0xa3221b,w:1,ten:'t3',cars:'k5'},
+ five:{m:'tk_five',RD:.914,AX:[3.0,5.44,7.57],drv:1,RB:2.78,BY:3.78,top:5.2,cab:2.45,sb:9.97,y1:12.2,cz:10.35,cr:1.18,lead:[9.35,11.4],lr:.5,gear:1,num:'5110',plate:[1.302,3.45,1.75],col:0x17181b,trim:M.brass,beam:0xa3221b,w:1.7,ten:'t4',cars:'maroon6'},
+ a3:{m:'tk_a3',RD:1.016,AX:[4.0,6.21,8.42],drv:1,RB:2.62,BY:3.8,top:5.2,cab:2.45,sb:10.82,y1:12.9,cz:11.15,cr:1.15,lead:[10.2,12.1],lr:.483,trail:[1.35],tr:.56,gear:1,num:'2571',plate:[1.302,3.3,1.75],col:0x3f7a34,trim:M.brass,beam:0xa3221b,w:2,ten:'t4',cars:'teak7'},
+ single:{m:'tk_single',RD:1.232,AX:[4.35],RB:2.3,BY:3.3,top:4.95,cab:2.1,sb:7.97,y1:9.6,cz:7.75,cr:1.05,rod:1,lead:[6.75,8.75],lr:.602,trail:[1.75],tr:.62,num:'8',plate:[1.302,2.95,1.6],col:0x4a1524,trim:M.brass,beam:0xa3221b,w:1,ten:'t3',cars:'k5t'},
+ w57:{m:'tk_w57',RD:.705,AX:[2.25,4.76,6.97],RB:2.35,BY:3.42,top:4.95,cab:3.3,sb:7.82,y1:9.0,num:'L94',plate:[1.302,2.95,2.98],col:0x6a1620,trim:M.brass,beam:0xa3221b,w:1.2,cars:'cream3'},
+ c53:{m:'tk_c53',RD:.47,AX:[2.0,3.35,4.7],RB:2.05,BY:2.9,top:5.2,cab:2.75,sb:4.9,y1:6.35,num:'135',plate:[1.33,2.5,3.85],col:0x6b4a2a,smoke:0x3a3f42,p3:0x2f3a36,beam:0x8f2418,w:.7,cars:'t4'},
+ side:{m:'tk_e2',RD:.686,AX:[2.4,5.07,7.28],RB:2.3,BY:3.34,top:5.07,cab:3.4,sb:7.67,end:8.35,y0:.4,y1:9.35,num:'113',plate:[1.302,3.05,5.0],col:0x5c3a1e,smoke:SP.black,trim:M.brass,beam:0x9a2a1c},
  saddle:{m:'tk_saddle',RD:.53,AX:[2.2,4.05],RB:2.1,BY:3.02,top:4.6,cab:2.55,sb:5.77,end:6.15,y0:.35,y1:6.85,num:'7',plate:[1.302,2.62,1.95],rod:1,cz:5.72,LR:2.4,col:0xb9791a,smoke:SP.black,trim:M.brass,beam:0xa3221b}};
 function tankLoco(key){const V=TK[key],g=new THREE.Group(),RD=V.RD,YA=.9+RD,AX=V.AX,n=AX.length,rc=RC*RD/.85,YC=YA+.02,len=V.y1+.3,mid=(AX[0]+AX[n-1])/2,span=AX[n-1]-AX[0];
- mount(g,V.m,{p1:paintM(V.col),p2:paintM(0x18191b,{roughness:.45,clearcoat:.25}),p3:V.trim,yellow:paintM(V.beam),glass:CLEARG,cream:cabM(0xa9ad9c,{roughness:.6}),black:M.black2});const footplate=steamCab(g,V,V.RB,V.cab-.37);
+ mount(g,V.m,{p1:paintM(V.col),p2:paintM(typeof V.smoke==='number'&&V.smoke||0x18191b,{roughness:.45,clearcoat:.25}),p3:V.p3?paintM(V.p3):V.trim,yellow:paintM(V.beam),glass:CLEARG,cream:cabM(0xa9ad9c,{roughness:.6}),black:M.black2});const footplate=steamCab(g,V,V.RB,V.cab-.37),DZ=AX[V.drv||0],LRR=V.cz?V.cz-1.05-DZ:0;if(V.gear)V.rod=1;
+ if(V.lead){const z0=(V.lead[0]+V.lead[1])/2,b=new THREE.Group();b.position.z=z0;g.add(b);for(const z of V.lead)for(const s of[-1,1]){const w=spokedWheel(V.lr,s,0,false,RC,{color:new THREE.Color(V.col)});w.position.set(s*.72,.9+V.lr,z-z0);b.add(w)}for(const s of[-1,1])part(b,new THREE.BoxGeometry(.08,.26,V.lead[1]-V.lead[0]+.5),M.black2,s*.56,.9+V.lr+.05,0);part(b,new THREE.BoxGeometry(1.1,.14,1),M.black2,0,.9+V.lr+.12,0);g.userData.pony={g:b,z:z0}}
+ if(V.trail)for(const z of V.trail)for(const s of[-1,1]){const w=spokedWheel(V.tr,s,0,false,RC,{color:new THREE.Color(V.col)});w.position.set(s*.72,.9+V.tr,z);g.add(w)}
  for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.62,.21),new THREE.MeshStandardMaterial({map:plate(V.num,'#1a1a1a','#d8b04a'),metalness:.5,roughness:.4}));p.position.set(s*V.plate[0],V.plate[1],V.plate[2]);p.rotation.y=s*Math.PI/2;g.add(p)}
  const sides=[],SW={color:new THREE.Color(V.col)};for(const s of[-1,1]){const ph=s<0?0:Math.PI/2;for(const z of AX){const w=spokedWheel(RD,s,ph,2,rc,SW);w.position.set(s*.72,YA,z);g.add(w)}
-  const side=part(g,new THREE.BoxGeometry(.05,.1,span),M.steel,s*.9,YA,mid);for(const z of AX){part(side,new THREE.CylinderGeometry(.105,.105,.08,18),M.steel,0,0,z-mid,0,0,Math.PI/2);part(side,new THREE.CylinderGeometry(.042,.042,.11,10),M.brass,0,0,z-mid,0,0,Math.PI/2)}part(side,new THREE.BoxGeometry(.056,.045,span-.3),M.dark,0,0,0);
-  const S={ph,side};if(V.rod){const LR=V.LR;S.main=part(g,new THREE.BoxGeometry(.05,.11,LR),M.steel,s*1.0,YA,0);for(const q of[-1,1])part(S.main,new THREE.CylinderGeometry(q<0?.125:.085,q<0?.125:.085,.09,18),M.steel,0,0,q*LR/2,0,0,Math.PI/2);S.xh=part(g,new THREE.BoxGeometry(.13,.24,.26),M.steel,s*1.08,YC,0);S.pr=part(g,new THREE.CylinderGeometry(.035,.035,1,8),M.steel,s*1.08,YC,0,Math.PI/2);for(const dy of[-.15,.15])part(g,new THREE.BoxGeometry(.07,.045,.95),M.steel,s*1.08,YC+dy,V.cz-1.05)}sides.push(S)}
- function update(odo){for(const S of sides){const a=odo/RD+S.ph,dy=-rc*Math.sin(a),dz=rc*Math.cos(a);S.side.position.y=YA+dy;S.side.position.z=mid+dz;if(S.main){const py=YA+dy,pz=AX[0]+dz,zx=pz+Math.sqrt(V.LR**2-(py-YC)**2),pe=V.cz-.58;S.xh.position.z=zx;S.main.position.y=(py+YC)/2;S.main.position.z=(pz+zx)/2;S.main.rotation.x=Math.atan2(-(YC-py),zx-pz);S.pr.position.z=(zx+pe)/2;S.pr.scale.y=Math.max(.05,pe-zx)}}}
+  const side=part(g,new THREE.BoxGeometry(.05,.1,Math.max(.1,span)),M.steel,s*.9,YA,mid);for(const z of AX){part(side,new THREE.CylinderGeometry(.105,.105,.08,18),M.steel,0,0,z-mid,0,0,Math.PI/2);part(side,new THREE.CylinderGeometry(.042,.042,.11,10),M.brass,0,0,z-mid,0,0,Math.PI/2)}if(n>1)part(side,new THREE.BoxGeometry(.056,.045,span-.3),M.dark,0,0,0);
+  const S={ph,side};if(V.rod){const LR=LRR;S.main=part(g,new THREE.BoxGeometry(.05,.11,LR),M.steel,s*1.0,YA,0);for(const q of[-1,1])part(S.main,new THREE.CylinderGeometry(q<0?.125:.085,q<0?.125:.085,.09,18),M.steel,0,0,q*LR/2,0,0,Math.PI/2);S.xh=part(g,new THREE.BoxGeometry(.13,.24,.26),M.steel,s*1.08,YC,0);S.pr=part(g,new THREE.CylinderGeometry(.035,.035,1,8),M.steel,s*1.08,YC,0,Math.PI/2);for(const dy of[-.15,.15])part(g,new THREE.BoxGeometry(.07,.045,.95),M.steel,s*1.08,YC+dy,V.cz-1.05);if(V.gear){S.ecc=part(g,new THREE.BoxGeometry(.05,.075,1),M.steel,s*1.06,YA,0);S.rad=part(g,new THREE.BoxGeometry(.045,.065,1),M.steel,s*1.1,YC+.55,0);S.link=part(g,new THREE.BoxGeometry(.07,.46,.11),M.black,s*1.1,YC+.5,DZ+1.5);S.comb=part(g,new THREE.BoxGeometry(.045,.62,.07),M.steel,s*1.14,YC+.25,0)}}sides.push(S)}
+ const rodTo=(o,ay,az,by,bz)=>{const dy=by-ay,dz=bz-az;o.position.y=(ay+by)/2;o.position.z=(az+bz)/2;o.rotation.x=Math.atan2(-dy,dz);o.scale.z=Math.hypot(dy,dz)};
+ function update(odo){for(const S of sides){const a=odo/RD+S.ph,dy=-rc*Math.sin(a),dz=rc*Math.cos(a);S.side.position.y=YA+dy;S.side.position.z=mid+dz;if(S.main){const py=YA+dy,pz=DZ+dz,zx=pz+Math.sqrt(LRR**2-(py-YC)**2),pe=V.cz-.58;S.xh.position.z=zx;S.main.position.y=(py+YC)/2;S.main.position.z=(pz+zx)/2;S.main.rotation.x=Math.atan2(-(YC-py),zx-pz);S.pr.position.z=(zx+pe)/2;S.pr.scale.y=Math.max(.05,pe-zx);if(S.ecc){const ea=a+Math.PI/2,ly=YC+.3+.1*Math.sin(ea),lz=DZ+1.5;rodTo(S.ecc,YA-.17*Math.sin(ea),DZ+.17*Math.cos(ea),ly,lz);S.link.rotation.x=.22*Math.sin(ea);rodTo(S.rad,YC+.58+.05*Math.sin(ea),lz,YC+.6,V.cz-.55);S.comb.position.z=(zx+V.cz-.7)/2;S.comb.rotation.x=.25*Math.cos(a)}}}}
  update(0);
- return{g,len,RD,footplate,m:key==='side'?1.2:.8,front:new THREE.Vector3(0,V.RB+.34,V.y1),half:new THREE.Vector3(1.35,1.5,len/2),comY:2.4,update,chimney:new THREE.Vector3(0,V.top,V.sb),cyl:new THREE.Vector3(0,YC-.1,V.y1-.5),cab:{back:len-V.cab+1.25,y:V.RB+1.5,x:1.62,in:{back:len-V.cab+1.23,y:V.RB+1.72,x:.92}}}}
+ return{g,len,RD,footplate,m:V.w||(key==='side'?1.2:.8),front:new THREE.Vector3(0,V.RB+.34,V.y1),half:new THREE.Vector3(1.35,1.5,len/2),comY:2.4,update,chimney:new THREE.Vector3(0,V.top,V.sb),cyl:new THREE.Vector3(0,YC-.1,V.y1-.5),cab:{back:len-V.cab+1.25,y:V.RB+1.5,x:1.62,in:{back:len-V.cab+1.23,y:V.RB+1.72,x:.92}}}}
+const TN={t3:{L:6.5,ax:[1.25,3.25,5.2],h:1.2},t4:{L:7.8,ax:[1.15,2.9,4.75,6.5],h:1.5}};
+function tankTender(V){const T=TN[V.ten],g=new THREE.Group();mount(g,'tk_'+V.ten,{p1:paintM(V.col),p2:M.black2,p3:V.trim,yellow:paintM(V.beam),black:M.coal2});for(const z of T.ax)for(const s of[-1,1]){const w=spokedWheel(.6,s,0,false,RC,{color:new THREE.Color(V.col)});w.position.set(s*.72,1.5,z);g.add(w)}return{g,len:T.L,m:.9,half:new THREE.Vector3(1.3,1.25,T.L/2),comY:2.35}}
+function tankCars(k){const L=[],n=+k.match(/\d+/)[0];for(let i=0;i<n;i++)L.push(k[0]==='w'?(i%4===3||i===n-1?van4(i%2):wagon4(i)):k==='k5'?coach4(0x5a2a1c,0xe9dfc6):k==='k5t'?coach4(0x7a4622,0x8a5229):k==='t4'?(i<2?coach4(0x2f4a3a,0xd9cfae):i<3?wagon4(i):van4(1)):coach(k.replace(/\d/,'')));return L}
 function fourWheel(name,L,ax,mats,hy,comY,o){const g=new THREE.Group();mount(g,name,mats);for(const z of ax)wheelB(g,.46,z);return Object.assign({g,len:L,m:.45,half:new THREE.Vector3(1.3,hy,L/2),comY},o)}
-const coach4=()=>fourWheel('coach4',8.8,[2,6.8],{p1:paintM(0x5c3a1e),p2:paintM(0xe9dfc6),p3:paintM(0x3a2413),roof:paintM(0xb9b8b0,{roughness:.6,clearcoat:.1}),wood:paintM(0x6b4a2c,{roughness:.7,clearcoat:.1})},1.5,2.5,{seats:40,doors:{z:[.15+1.7*.5,.15+1.7*2.5,.15+1.7*4.5],hw:1.3,y:2.1,w:.58,h:1.9,col:0x5c3a1e}});
+const coach4=(c1=0x5c3a1e,c2=0xe9dfc6)=>fourWheel('coach4',8.8,[2,6.8],{p1:paintM(c1),p2:paintM(c2),p3:paintM(0x3a2413),roof:paintM(0xb9b8b0,{roughness:.6,clearcoat:.1}),wood:paintM(0x6b4a2c,{roughness:.7,clearcoat:.1})},1.5,2.5,{seats:40,doors:{z:[.15+1.7*.5,.15+1.7*2.5,.15+1.7*4.5],hw:1.3,y:2.1,w:.58,h:1.9,col:c1}});
 const W4=[0x6d7276,0x7a3a24,0x5a5f63,0x8a6a42];const wagon4=i=>fourWheel('wagon4',6,[1.5,4.5],{p1:paintM(W4[i%4],{roughness:.6,clearcoat:.15,dirt:1.3}),p2:paintM(0xd9d6cc),p3:paintM(0x2a2b2d,{roughness:.6}),black:M.coal2},1.15,2.15);
 const van4=i=>fourWheel('van4',6.4,[1.6,4.8],{p1:paintM(i?0x7a3a24:0x6d7276,{roughness:.6,clearcoat:.15,dirt:1.2}),p2:paintM(0xb4b3ab,{roughness:.6,clearcoat:.1}),p3:paintM(0x2a2b2d,{roughness:.6})},1.45,2.5);
 function tender(T,key='steam'){const g=new THREE.Group(),len=T.len,hx=m=>m.color.getHex();mount(g,'tn_'+key,{p1:paintM(hx(T.body)),p3:T.stripe===M.brass||T.stripe===M.steel?T.stripe:paintM(hx(T.stripe)),yellow:paintM(hx(SV[key].beam)),black:M.coal2});
@@ -1111,7 +1134,7 @@ function tender(T,key='steam'){const g=new THREE.Group(),len=T.len,hx=m=>m.color
  for(let i=0;i<T.axles;i++){const z=1.2+i*(len-2.4)/(T.axles-1);const s1=spokedWheel(0.5,-1,0,false,RC,SV[key].spoke),s2=spokedWheel(0.5,1,0,false,RC,SV[key].spoke);s1.position.set(-0.72,1.4,z);s2.position.set(0.72,1.4,z);g.add(s1,s2)}
  return{g,len,half:new THREE.Vector3(1.4,1.3,len/2),comY:2.5}}
 const COACH_PROF=roundProfile(1.45,3.35,2.8);
-const PALS={cream:{body:0xe9dfc6,line:0xb3221b,roof:0x3a3a3a,frame:0x9a1c16},blue:{body:0x24407a,line:0xd9d9d9,roof:0x555555,frame:0x1a2f5a},red:{body:0x8c1d18,line:0xc9a24a,roof:0x2c2c2c,frame:0x5a1410},crimson:{body:0x7a1214,line:0xd9b45a,roof:0x252525,frame:0x4a0c0c},silver:{body:0x39424d,line:0xc9d0d8,roof:0x23282e,frame:0x23282e},green:{body:0x1f4a2a,line:0xdcc89a,roof:0x262626,frame:0x163620}};
+const PALS={teak:{body:0x7a4622,line:0xd9b45a,roof:0x8f9091,frame:0x4a2a14},maroon:{body:0x5e1218,line:0xd9b45a,roof:0x3a3b3d,frame:0x2a0c0e},cream:{body:0xe9dfc6,line:0xb3221b,roof:0x3a3a3a,frame:0x9a1c16},blue:{body:0x24407a,line:0xd9d9d9,roof:0x555555,frame:0x1a2f5a},red:{body:0x8c1d18,line:0xc9a24a,roof:0x2c2c2c,frame:0x5a1410},crimson:{body:0x7a1214,line:0xd9b45a,roof:0x252525,frame:0x4a0c0c},silver:{body:0x39424d,line:0xc9d0d8,roof:0x23282e,frame:0x23282e},green:{body:0x1f4a2a,line:0xdcc89a,roof:0x262626,frame:0x163620}};
 const coachMat=new THREE.MeshPhysicalMaterial({vertexColors:true,metalness:0.12,roughness:0.42,clearcoat:.35,clearcoatRoughness:.25,envMapIntensity:.5});skin(coachMat,'c');
 function coach(pk='red'){const P=PALS[pk],g=new THREE.Group(),L=17;mount(g,'coach',{p1:paintM(P.body),p2:paintM(P.line),p3:paintM(P.frame),roof:paintM(P.roof,{roughness:.6,clearcoat:.1})});bogie(g,2.5,2,.46,2.2);bogie(g,L-2.5,2,.46,2.2);
  return{g,len:L,half:new THREE.Vector3(1.45,1.6,L/2),comY:2.6,doors:{z:[.8,L-.8],hw:1.45,y:1.655,w:.82,h:2.05,col:P.frame}}}
@@ -1144,7 +1167,7 @@ function makeList0(key){const list=[];
  if(key==='dpass'){list.push(dieselLoco('4207',[0x9a2219,0xefe6d2,0xe6dcc4,'#9a2219'],'fuse'));for(let i=0;i<6;i++)list.push(coach('cream'))}
  if(key==='container'){const lv=[0x2c5a8c,0xe9ecef,0xe8b81e,'#2c5a8c'];list.push(dieselLoco('3110',lv,'diesel'),dieselLoco('3111',lv,'diesel'));for(let i=0;i<12;i++)list.push(containerCar())}
  if(key==='diesel'){list.push(dieselLoco('2045'),dieselLoco('2046'));for(let i=0;i<10;i++)list.push(tankCar(i%3===2))}
- if(TK[key]){list.push(tankLoco(key));if(key==='side')for(let i=0;i<4;i++)list.push(coach4());else for(let i=0;i<7;i++)list.push(i===3||i===6?van4(i===6):wagon4(i));Object.assign(TR.cab,list[0].cab);TR.cab.x=1.95}
+ if(TK[key]){const V=TK[key];list.push(tankLoco(key));if(V.ten)list.push(tankTender(V));if(V.cars)list.push(...tankCars(V.cars));else if(key==='side')for(let i=0;i<4;i++)list.push(coach4());else for(let i=0;i<7;i++)list.push(i===3||i===6?van4(i===6):wagon4(i));Object.assign(TR.cab,list[0].cab);TR.cab.x=1.95}
  if(SV[key]){const V=SV[key];list.push(steamLoco(key),tender(V.tender,key));for(let i=0;i<V.cars.n;i++)list.push(V.cars.kind==='box'?boxCar():coach(V.cars.pal));Object.assign(TR.cab,list[0].cab);TR.cab.x=2.05;TR.cab.hide=false}
  list.forEach((v,i)=>{if(!i)return;if(UNITK.includes(key))part(v.g,new THREE.BoxGeometry(key==='tram'?2.2:1.75,2.2,GAP+0.3),M.black2,0,2.4,v.len+GAP/2);else{part(v.g,new THREE.BoxGeometry(0.28,0.28,GAP+0.3),M.dark,0,1.3,v.len+GAP/2);part(v.g,new THREE.BoxGeometry(0.5,0.4,0.25),M.dark,0,1.3,v.len+0.05)}});
  return list}
@@ -1706,7 +1729,7 @@ function weatherFx(dt){const wx=state.weather;
    pos[i*3]=C.x+q[0];pos[i*3+1]=C.y+q[1];pos[i*3+2]=C.z+q[2]}sandFx.m.geometry.attributes.position.needsUpdate=true}}
 /* ================= 3D cab ================= */
 const cabG=new THREE.Group();cabG.visible=false;sc.add(cabG);let cabKind=null,cabGauge=null,cabLever=null,cabGT=0,cabWipers=[];
-const STEAMK=['side','saddle','steam','crimson','stream','green','giant'];
+const STEAMK=['side','saddle','ly28','k2','five','a3','c53','single','w57','steam','crimson','stream','green','giant'];
 // interiors keep a little light of their own: bounce by day, lamps by night
 
 function cabM(hex,o={}){const k=hex+JSON.stringify(o);if(cabMats[k])return cabMats[k];const m=new THREE.MeshStandardMaterial(Object.assign({color:hex,vertexColors:true,roughness:.7,metalness:0,envMapIntensity:.35},o));m.onBeforeCompile=sh=>{sh.uniforms.uC=cabU;sh.fragmentShader='uniform float uC;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*uC;')};m.customProgramCacheKey=()=>'cab';return cabMats[k]=m}
@@ -1811,7 +1834,7 @@ function updateHUD(){const s=state.s,v=state.v;$('spd').textContent=Math.round(v
  if(DW)txt=`<b>${DW.st.name}</b><br>نزل <b>${DW.off||0}</b> وركب <b>${DW.board}</b>`;$('ahead').innerHTML=txt}
 
 /* ================= passenger stops ================= */
-const PAXK=['hsr','super','commuter','thunder','dd','tram','eloco','silver','dpass','crimson','stream','green','steam','side'],EXPR=['hsr','super','thunder'];
+const PAXK=['hsr','super','commuter','thunder','dd','tram','eloco','silver','dpass','crimson','stream','green','steam','side','k2','five','a3','single','w57'],EXPR=['hsr','super','thunder'];
 let TRIP=[],DW=null,WK=null,DOORG=null;
 const isPax=()=>PAXK.includes(trainKey),paxCap=()=>cars.reduce((a,c)=>a+(c.doors?(trainKey==='tram'?40:trainKey==='dd'?96:c.seats||64):0),0);
 // fast trains call at every other station only; freight runs through
@@ -1887,15 +1910,15 @@ function finish(){state.mode='end';const paxN=state.pax,okN=TRIP.filter(t=>t.st=
  $('eStats').innerHTML=`<span>القطار</span><span>${TR.name}</span><span>بُعدك عن علامة التوقف</span><span>${err.toFixed(1)} م</span>${isPax()?`<span>الركاب اللي وصلتهم</span><span>${state.carried}</span>`:''}${TRIP.length?`<span>المحطات اللي وقفت فيها</span><span>${okN} من ${TRIP.length}</span>`:''}<span>وقت الرحلة</span><span>${fmtTime(state.time)}</span><span>الجدول</span><span>${fmtTime(schedule())}</span><span>وقت تجاوز السرعة</span><span>${Math.round(state.overT)} ث</span><span><b>النقاط</b></span><span><b>${pts}</b></span>`;
  const tk=finish.k=(finish.k||0)+1;setTimeout(()=>{if(state.mode==='end'&&finish.k===tk)$('endOv').hidden=false},DW?7000:900)}
 function showMenu(){leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:Math.max(40,TRAIN_LEN*0.35)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;selBar();showSel();placeTrain(state.s)}
-function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();selBar();state.orbit.dist=Math.max(40,TRAIN_LEN*0.35);placeTrain(state.s)}
-$('trainPick').innerHTML=Object.entries(TRAINS).map(([k,t])=>`<button class="tcard pcard" data-k="${k}" aria-pressed="false" title="${t.info}"><div class="pic"><img src="tex/t_${k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div><div class="cap"><b>${t.name}</b><span class="inf">${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س<i> · وصلة ${t.cpl}</i></span></div></button>`).join('');
-document.querySelectorAll('#trainPick .tcard').forEach(b=>b.onclick=()=>pickTrain(b.dataset.k));
+function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard,#trainPick2 .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();selBar();state.orbit.dist=Math.max(40,TRAIN_LEN*0.35);placeTrain(state.s)}
+for(const [id,F] of[['trainPick',k=>!TK[k]],['trainPick2',k=>TK[k]]])$(id).innerHTML=Object.entries(TRAINS).filter(([k])=>F(k)).map(([k,t])=>`<button class="tcard pcard" data-k="${k}" aria-pressed="false" title="${t.info}"><div class="pic"><img src="tex/t_${k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div><div class="cap"><b>${t.name}</b><span class="inf">${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س<i> · وصلة ${t.cpl}</i></span></div></button>`).join('');
+document.querySelectorAll('#trainPick .tcard,#trainPick2 .tcard').forEach(b=>b.onclick=()=>pickTrain(b.dataset.k));
 // the shape of the line, drawn small in the corner of its picture
 function routeSvg(segs){let x=0,z=0,h=0;const p=[[0,0]];for(const g of segs){const L=g.S||g.R*g.a*Math.PI/180,n=g.S?1:Math.max(3,Math.ceil(g.a/8));for(let i=0;i<n;i++){const dh=g.S?0:g.d*g.a*Math.PI/180/n;h+=dh/2;x+=Math.sin(h)*L/n;z-=Math.cos(h)*L/n;h+=dh/2;p.push([-z,x])}}
  const X=p.map(q=>q[0]),Z=p.map(q=>q[1]),x0=Math.min(...X),z0=Math.min(...Z),w=Math.max(...X)-x0,d=Math.max(...Z)-z0,k=Math.min(64/(w||1),20/(d||1)),ox=36-w*k/2,oz=13-d*k/2,f=q=>((q[0]-x0)*k+ox).toFixed(1)+' '+((q[1]-z0)*k+oz).toFixed(1),e=f(p[p.length-1]).split(' ');
  return `<svg viewBox="0 0 72 26" aria-hidden="true"><path d="M${p.map(f).join('L')}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="2.6" fill="#e6a24a"/></svg>`}
 function selBar(){const m=MAPS[mapKey],b=$('sel');if(m&&TR){b.children[0].textContent=TR.name;b.children[1].textContent='في '+m.name}}
-function showSel(){for(const i of['mapPick','trainPick']){const R=$(i),c=R.querySelector('[aria-pressed="true"]');if(c&&R.scrollWidth>R.clientWidth+4){const a=R.getBoundingClientRect(),q=c.getBoundingClientRect();R.scrollLeft+=q.left+q.width/2-a.left-a.width/2}}}
+function showSel(){for(const i of['mapPick','trainPick','trainPick2']){const R=$(i),c=R.querySelector('[aria-pressed="true"]');if(c&&R.scrollWidth>R.clientWidth+4){const a=R.getBoundingClientRect(),q=c.getBoundingClientRect();R.scrollLeft+=q.left+q.width/2-a.left-a.width/2}}}
 function renderMapPick(){$('mapPick').innerHTML=Object.entries(MAPS).map(([k,m])=>`<button class="tcard pcard" data-m="${k}" aria-pressed="${k===mapKey}"><div class="pic"><img src="tex/m_${m.pic||k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()">${routeSvg(m.segs)}</div><div class="cap"><b>${m.custom?'★ ':''}${m.name}</b><span>${m.info}</span></div></button>`).join('');selBar();
  document.querySelectorAll('#mapPick .tcard').forEach(b=>b.onclick=()=>pickMap(b.dataset.m))}
 renderMapPick();if(innerWidth<640&&innerHeight>720)$('opts').open=true;setTimeout(showSel,300);
@@ -2068,7 +2091,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612261019,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612261128,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
