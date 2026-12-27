@@ -55,7 +55,7 @@ canvas#gl:active{cursor:grabbing}
 #bSafe.on{background:var(--ok);color:#06210f;border-color:var(--ok)}
 #flyPad{left:calc(110px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));pointer-events:auto;display:flex;flex-direction:column;gap:6px;direction:ltr}
 .fpRow{display:flex;gap:6px}.fb{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:18px;touch-action:none;cursor:pointer}.fb.wide{width:150px;font-family:var(--ui);font-size:14px;font-weight:700}.fb:active{background:var(--accent);color:#1b1204}
-.crashing #flyPad{display:none!important}
+.crashing:not(.flying) #flyPad{display:none!important}.crashing.flying #flyPad{z-index:10;left:calc(14px + env(safe-area-inset-left,0px))}@media(max-width:900px){.crashing.flying #flyPad{bottom:calc(150px + env(safe-area-inset-bottom,0px))}}.mini.on{background:var(--teal);color:#04120f;border-color:var(--teal)}
 #hint{bottom:calc(150px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);font-size:12px;color:var(--muted);direction:rtl;white-space:nowrap;text-shadow:0 1px 3px #000}
 #cab{position:fixed;inset:0;pointer-events:none;z-index:3;display:none;
   background:
@@ -280,12 +280,12 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
 <div id="crashOv" class="crashbar panel" hidden>
   <div class="cbTop"><b id="crashT">خرج القطار عن السكة</b><button class="mini" id="bWhy" aria-expanded="false">السبب</button></div>
   <p id="crashWhy" hidden></p>
-  <div class="cbRow"><button class="mini pri" id="bCheckpoint">ارجع لآخر نقطة</button><button class="mini" id="bReplay">إعادة بطيئة</button><button class="mini" id="bRestart1">من البداية</button><button class="mini" id="bMenu1">غيّر القطار</button></div>
+  <div class="cbRow"><button class="mini pri" id="bCheckpoint">ارجع لآخر نقطة</button><button class="mini" id="bReplay">إعادة بطيئة</button><button class="mini" id="bCFly">كاميرا حرة</button><button class="mini" id="bRestart1">من البداية</button><button class="mini" id="bMenu1">غيّر القطار</button></div>
 </div>
 
 <div id="rpBar" class="crashbar panel" hidden>
   <input type="range" id="rpT" min="0" max="1000" value="0" aria-label="وقت الإعادة">
-  <div class="cbRow"><button class="mini pri" id="rpPlay">وقف</button><button class="mini" id="rpAng">الزاوية: تلقائي</button><button class="mini" id="rpSpd">السرعة: تلقائي</button><button class="mini" id="rpX">رجوع</button></div>
+  <div class="cbRow"><button class="mini pri" id="rpPlay">وقف</button><button class="mini" id="rpAng">الزاوية: تلقائي</button><button class="mini" id="rpFly">كاميرا حرة</button><button class="mini" id="rpSpd">السرعة: تلقائي</button><button class="mini" id="rpX">رجوع</button></div>
 </div>
 
 <div id="edOv" hidden>
@@ -1886,7 +1886,7 @@ function crashUpdate(dt){const slow=state.crashT<6?0.35:1;const sdt=dt*slow;stat
  crashVisuals(sdt);crashParts(sdt);burnStep(sdt);recStep();
  const tgt=new THREE.Vector3();let n=0;const p0=cars[0].pivot.position;for(const c of cars.slice(0,5))if(c.pivot.position.distanceTo(p0)<250){tgt.add(c.pivot.position);n++}tgt.divideScalar(Math.max(n,1));state.crashCenter.lerp(tgt,Math.min(1,dt*(TRI?8:state.crashKind==='cliff'?6:state.valAng===null?1.5:3)));if(state.dragging)state.valAng=state.valAng===null?null:undefined;
  if(!state.dragging){if(typeof state.valAng==='number')state.crashAng=state.valAng+Math.sin(state.crashT*.16)*.4;else if(state.valAng===null)state.crashAng+=dt*0.15}if(!state.userZoom)state.crashDist=Math.min(state.crashDist+dt*2.5,90);if(state.crashT<.1){camK=1;camT=null;camW=0}{const C=state.crashCenter,D=state.crashDist,pp=state.crashPitch;let f=camFree(C,state.crashAng,D,pp);camW-=dt;if(f<1&&!state.dragging&&camW<=0){camW=.5;camT=null;for(const o of[.35,-.35,.7,-.7,1.1,-1.1,1.5,-1.5,2,-2,2.6,-2.6,3.1])if(camFree(C,state.crashAng+o,D,pp)>=1){camT=state.crashAng+o;break}}if(state.dragging)camT=null;if(camT!==null){const d=camT-state.crashAng,m=2.2*dt;if(Math.abs(d)<=m){state.crashAng=camT;camT=null}else state.crashAng+=Math.sign(d)*m;f=camFree(C,state.crashAng,D,pp)}camK=f<camK?f:Math.min(f,camK+dt*.8)}
- const cD=Math.max(7,state.crashDist*camK),rad=cD*Math.cos(state.crashPitch);cam.position.set(state.crashCenter.x+Math.sin(state.crashAng)*rad,state.crashCenter.y+cD*Math.sin(state.crashPitch),state.crashCenter.z+Math.cos(state.crashAng)*rad);{const cp=cam.position;for(const o of obsNear(cp.x,cp.z,6)){if(o.shape!=='box')continue;const cs=Math.cos(o.yaw),sn=Math.sin(o.yaw),qx=cp.x-o.x,qz=cp.z-o.z;if(Math.abs(qx*cs-qz*sn)<o.hw+3&&Math.abs(qx*sn+qz*cs)<o.hd+3)cp.y=Math.max(cp.y,o.base.y+o.h+6)}}if(MP.drop)cam.position.y=Math.max(cam.position.y,groundH(cam.position.x,cam.position.z)+3);cam.lookAt(state.crashCenter.x,state.crashCenter.y-1,state.crashCenter.z);cam.fov=50;cam.updateProjectionMatrix();triCam(dt);
+ const cD=Math.max(7,state.crashDist*camK),rad=cD*Math.cos(state.crashPitch);cam.position.set(state.crashCenter.x+Math.sin(state.crashAng)*rad,state.crashCenter.y+cD*Math.sin(state.crashPitch),state.crashCenter.z+Math.cos(state.crashAng)*rad);{const cp=cam.position;for(const o of obsNear(cp.x,cp.z,6)){if(o.shape!=='box')continue;const cs=Math.cos(o.yaw),sn=Math.sin(o.yaw),qx=cp.x-o.x,qz=cp.z-o.z;if(Math.abs(qx*cs-qz*sn)<o.hw+3&&Math.abs(qx*sn+qz*cs)<o.hd+3)cp.y=Math.max(cp.y,o.base.y+o.h+6)}}if(MP.drop)cam.position.y=Math.max(cam.position.y,groundH(cam.position.x,cam.position.z)+3);cam.lookAt(state.crashCenter.x,state.crashCenter.y-1,state.crashCenter.z);cam.fov=50;cam.updateProjectionMatrix();if(state.cfly){flyStep(dt);cam.updateProjectionMatrix()}else triCam(dt);
  if(state.crashT>2.5&&($('crashOv').hidden||state.crashT<24&&(state.whyT=(state.whyT||0)-dt)<0)){state.whyT=.5;const nb=state.cplBroken.length;const fl=cars.filter(c=>c.fell>8);$('crashWhy').textContent=state.crashWhy+(fl.length?` طاح للوادي ${fl.length===1?'عربة وحدة':fl.length===2?'عربتين':fl.length+' عربات'} من ارتفاع ${Math.round(Math.max(...fl.map(c=>c.fell)))} متر.`:'')+` أقوى شد على الوصلات كان ${state.cplMax.toFixed(1)}، وقوة الوصلة ${TR.cpl}. `+(nb?`انقطعت ${nb===1?'وصلة وحدة':nb===2?'وصلتين':nb+' وصلات'}.`:'ما انقطعت ولا وصلة.');$('crashOv').hidden=false}if(state.crashT>6)$('slow').style.display='none'}
 function crashParts(dt){updParticles(glassP,dt,9.8,0.3,1);updParticles(dust,dt,-0.10,0.9,0.50);updParticles(sparks,dt,9.8,0.5,1);updParticles(fireP,dt,-2.2,1.4,0.42);updParticles(fireCore,dt,-1.5,2.0,0.55);updParticles(blackS,dt,-1.1,0.35,0.42);updParticles(smoke,dt,-0.6,0.5,0.4);updParticles(steamP,dt,-0.3,1.2,0.6);}
 // ---- slow motion replay. The crash was logged while it happened; here it is only shown again, never computed again.
@@ -1901,7 +1901,7 @@ function recAll(){for(const c of cars.concat(AICR,FRAGS))recPose(c.g,c,REC.t,c.o
 function recStep(){if(!REC.on||REC.t>RCAP||REC.t-REC.ls<1/45)return;REC.ls=REC.t;REC.sl.push(REC.t,state.slide/8);recAll()}
 function crashSettled(){if(REC.t>16)return true;const lk=REC.key.length?REC.key[REC.key.length-1].t:0;if(REC.t<Math.max(state.burn?6:3.5,lk+1.2))return false;return cars.concat(AICR,FRAGS).every(c=>c.onTrack?!c.tip:c.rb.vel.length()<.7&&c.rb.ang.length()<.25)}
 
-const RP={on:0,wait:0,t:0,ei:0,pi:0,si:0,li:0,play:1,sp:null,ang:0,sh:0,yaw:0,pit:0,zm:1,ctr:new THREE.Vector3(),dm:[],shots:[],keys:[],sw:0},RANG=['تلقائي','من قريب','من جنب السكة','من فوق'],RSPD=[null,.1,.25,.5,1],RSN=['تلقائي','بطيء مره','ربع','نص','عادي'];
+const RP={on:0,wait:0,t:0,ei:0,pi:0,si:0,li:0,play:1,sp:null,ang:0,sh:0,yaw:0,pit:0,zm:1,ctr:new THREE.Vector3(),dm:[],shots:[],keys:[],sw:0},RANG=['تلقائي','من قريب','من جنب السكة','من فوق','بيدك','حرة'],RSPD=[null,.1,.25,.5,1],RSN=['تلقائي','بطيء مره','ربع','نص','عادي'];
 const _rq=new THREE.Quaternion(),_rp=new THREE.Vector3(),_rq2=new THREE.Quaternion();
 function setWorldPose(o,p,q){const u=o.parent;if(!u||u===sc){o.position.copy(p);o.quaternion.copy(q);return}u.quaternion.copy(_rq2.copy(o.quaternion).invert()).premultiply(q);u.position.copy(tmpV.copy(o.position).applyQuaternion(u.quaternion)).negate().add(p)}
 function rpPose(k,t){const T=k.t,n=k.n,D=k.d;let i=k.i;if(i>=T.length||T[i]>t)i=0;while(i<T.length-1&&T[i+1]<=t)i++;k.i=i;const a=i*n,b=Math.min(T.length-1,i+1)*n,u=b>a?clamp((t-T[i])/(T[i+1]-T[i]||1),0,1):0,L=q=>D[a+q]+(D[b+q]-D[a+q])*u;
@@ -1946,9 +1946,12 @@ function rpPlan(){const end=RP.end;const W=k=>k.boom?3:k.H.t===2?0:k.H.t===1?k.H
   if(V&&V.t1-V.t0>1){rpSet(V.t0,1);const P=V.c.pivot.position,q0=toSU(P.x,P.z,V.c.gs).slice();rpSet(V.t1,1);const E=V.c.pivot.position.clone(),q1=toSU(E.x,E.z,V.c.gs).slice(),sg=Math.sign(q1[1])||1,sm=CUT?q1[0]-70:(q0[0]+q1[0])/2;let best=null;for(const du of CUT?[70,95,130]:[34,46,60])for(const ds of[-46,-26,26,46]){const p=at(clamp(sm+ds,0,TOTAL),q1[1]+sg*du);p.y=Math.max(groundH(p.x,p.z)+5,E.y+7);let w=Math.abs(du-46)*.01;for(const tt of[.05,.35,.65,1]){rpSet(lerp(V.t0,V.t1,tt),1);w+=rpBlocked(p,V.c.pivot.position,V.c)}if(!best||w<best.w)best={p,w}}A.splice(1,0,{a:4,c:V.c,p:best.p,t0:V.t0,t1:V.t1,r:clamp((V.t1-V.t0)/9,.3,1)})}}
  const s3=Math.max(-.6,t0-.5);A.push({a:3,t0:s3,t1:end,r:Math.max(.7,(end-s3)/9)});RP.shots=A}
 const _off=new THREE.Vector3(),_sph=new THREE.Spherical();
-function rpCam(dt){const sh=RP.ang===0?RP.shots[RP.sh]:null,a=sh?sh.a:RP.ang,T=RP.ctr;RP.sw+=dt*(RP.play?1:0);let fov=48;
+function rpHold(){if(RP.ang>=4)return;const o=cam.position.clone().sub(RP.ctr);let b=null,bd=1e9;for(const c of cars.concat(AICR,FRAGS)){if(!c.pivot)continue;const d=c.pivot.position.distanceTo(RP.ctr);if(d<bd){bd=d;b=c}}RP.hc=b;RP.ho=RP.ctr.clone().sub(b.pivot.position);RP.hd=o;RP.hf=cam.fov;RP.yaw=RP.pit=0;RP.zm=1;RP.ang=4;if(RP.sp===null)RP.sp=.25;rpUi()}
+function rpFly(){if(RP.ang===5){RP.ang=0;RP.sp=null;RP.yaw=RP.pit=0;RP.zm=1;RP.sh=-1;rpSeek((RP.t+1.4)/(RP.end+1.4)*1000);rpUi();return}if(RP.sp===null)RP.sp=.25;RP.ang=5;flyFrom(14);rpUi()}
+function rpCam(dt){if(RP.ang===5){flyStep(dt);const F=state.fly;RP.ctr.set(F.pos.x+Math.sin(F.yaw)*30,groundH(F.pos.x,F.pos.z)+2,F.pos.z+Math.cos(F.yaw)*30);cam.up.set(0,1,0);cam.updateProjectionMatrix();return}const sh=RP.ang===0?RP.shots[RP.sh]:null,a=sh?sh.a:RP.ang,T=RP.ctr;RP.sw+=dt*(RP.play?1:0);let fov=48;
  let k=sh&&sh.k;if(a===1&&!k&&RP.keys.length){k=RP.keys[0];for(const q of RP.keys)if(q.t-.5<=RP.t)k=q;if(k!==RP.lk){RP.lk=k;RP.sw=0;streamAt=1}}
- if(a===1&&k){rpHit(k,T);const s=k.cam,y=s.a+(RP.sw-3)*.035,R=s.R*(1.08-Math.min(.16,RP.sw*.022));_off.set(Math.sin(y)*R,s.h,Math.cos(y)*R)}
+ if(!sh&&a===4){T.copy(RP.hc.pivot.position).add(RP.ho);_off.copy(RP.hd);fov=RP.hf}
+ else if(a===1&&k){rpHit(k,T);const s=k.cam,y=s.a+(RP.sw-3)*.035,R=s.R*(1.08-Math.min(.16,RP.sw*.022));_off.set(Math.sin(y)*R,s.h,Math.cos(y)*R)}
  else if(a===4){T.copy(sh.c.pivot.position);_off.copy(sh.p).sub(T);fov=clamp(2*Math.atan(17/_off.length())*57.3,18,58)}
  else if(a===2||a===1){T.copy(RP.sideF.pivot.position);_off.copy(RP.side).sub(T);const D=_off.length();fov=clamp(2*Math.atan(13/D)*57.3,16,56);if(a===2&&!sh&&D>70){_off.setLength(70)}}
  else{T.set(0,0,0);let n=0;for(const c of cars.concat(AICR))if(c.pivot&&!c.onTrack&&c.pivot.position.distanceTo(RP.sideF.pivot.position)<160){T.add(c.pivot.position);n++}if(n)T.divideScalar(n);else T.copy(RP.sideF.pivot.position);let R=22;for(const c of cars.concat(AICR))if(c.pivot&&!c.onTrack)R=Math.max(R,Math.min(75,c.pivot.position.distanceTo(T)*1.05+14));RP.R=RP.sw<=dt*1.5?R:lerp(RP.R||R,R,Math.min(1,dt*2));const y=RP.y0+RP.sw*.07;_off.set(Math.sin(y)*RP.R*.8,RP.R*.62,Math.cos(y)*RP.R*.8)}
@@ -1958,18 +1961,18 @@ function rpCut(i){RP.sh=i;RP.sw=0;RP.yaw=RP.pit=0;RP.zm=1;streamAt=1;const s=RP.
 function rpStart(){if(state.mode!=='crash'||RP.on)return;while(WQ.length||WT.length)wrStep(40);cutUpdate();REC.t+=1e-4;const cap=REC.t>RCAP;if(!cap)recAll();REC.on=false;const pv=REC.tr;RP.fin=[];for(const c of cars.concat(AICR,FRAGS)){c.g.updateWorldMatrix(true,false);const p=new THREE.Vector3(),q=new THREE.Quaternion();c.g.matrixWorld.decompose(p,q,RSC);RP.fin.push([c.g,p,q])}for(const d of debris)RP.fin.push([d.o,d.o.position.clone(),d.o.quaternion.clone()]);for(const A of AIS)for(const c of A.list)RP.fin.push([c.g,c.g.position.clone(),c.g.quaternion.clone()]);
  for(const k of pv.values())k.i=0;const lk=REC.key.length?REC.key[REC.key.length-1].t:0;RP.end=clamp(Math.max(lk+2.2,state.burn?6:0),3,Math.min(REC.t,RCAP));if(RP.end>REC.t)RP.end=REC.t;RP.on=1;RP.wait=0;RP.t=REC.t;RP.ei=REC.ev.length;RP.ls=0;RP.lk=null;RP.ang=0;RP.sp=null;RP.play=1;RP.y0=Math.atan2(cam.position.x-state.crashCenter.x,cam.position.z-state.crashCenter.z);rpDentsMake();rpPlan();rpCut(0);
  document.body.classList.add('replay');$('slow').style.display='block';$('crashOv').hidden=true;$('rpBar').hidden=false;rpUi()}
-function rpStop(){if(AC){grind(0,0);if(au.L)rollSnd(0,0)}if(!RP.on){$('rpBar').hidden=true;return}rpSet(1e9);for(const [o,p,q] of RP.fin)setWorldPose(o,p,q);cutUpdate();for(const o of BROKEN)o.rp=null;wipeParticles();RP.on=0;RP.dm=[];RP.fin=null;RP.shots=[];RP.keys=[];REC.on=true;document.body.classList.remove('replay');$('slow').style.display='none';$('rpBar').hidden=true;$('crashOv').hidden=false;if(AC)for(const g of[au.sg,au.rgc])g.gain.setTargetAtTime(0,AC.currentTime,.05)}
+function rpStop(){if(AC){grind(0,0);if(au.L)rollSnd(0,0)}if(!RP.on){$('rpBar').hidden=true;return}rpSet(1e9);for(const [o,p,q] of RP.fin)setWorldPose(o,p,q);cutUpdate();for(const o of BROKEN)o.rp=null;wipeParticles();RP.on=0;RP.dm=[];RP.fin=null;RP.shots=[];RP.keys=[];REC.on=true;state.cfly=0;flyUi();document.body.classList.remove('replay');$('slow').style.display='none';$('rpBar').hidden=true;$('crashOv').hidden=false;if(AC)for(const g of[au.sg,au.rgc])g.gain.setTargetAtTime(0,AC.currentTime,.05)}
 // the rest of the crash runs quickly first if it has not come to rest yet
-function rpAsk(){if(state.mode!=='crash'||RP.on||RP.wait)return;RP.wait=1;$('bReplay').textContent='لحظة، يكمل الحادث…';state.crashT=Math.max(state.crashT,6)}
+function rpAsk(){if(state.mode!=='crash'||RP.on||RP.wait)return;state.cfly=0;flyUi();RP.wait=1;$('bReplay').textContent='لحظة، يكمل الحادث…';state.crashT=Math.max(state.crashT,6)}
 function rpWait(){const t0=performance.now();do{if(crashSettled()){$('bReplay').textContent='إعادة بطيئة';rpStart();return}crashUpdate(.04)}while(performance.now()-t0<24)}
-function rpUi(){$('rpPlay').textContent=RP.play?'وقف':'شغّل';$('rpAng').textContent='الزاوية: '+RANG[RP.ang];$('rpSpd').textContent='السرعة: '+RSN[RSPD.indexOf(RP.sp)]}
+function rpUi(){$('rpPlay').textContent=RP.play?'وقف':'شغّل';$('rpAng').textContent='الزاوية: '+RANG[RP.ang];$('rpSpd').textContent='السرعة: '+RSN[RSPD.indexOf(RP.sp)];flyUi()}
 function rpFrame(dt){const sh=RP.shots[RP.sh],r=RP.sp??(RP.ang===0?sh.r:.25);let h=RP.play?dt*r:0;if(h){const lim=RP.ang===0?sh.t1:RP.end;if(RP.t+h>=lim){if(RP.ang===0&&RP.sh<RP.shots.length-1){rpCut(RP.sh+1);h=0}else{h=0;RP.play=0;rpUi()}}else rpSet(RP.t+h)}if(AC&&au.L){RP.rate=.5+.5*Math.min(1,r);const G=REC.gr||[];let a=0,b=G.length/3-1;while(b-a>1){const m=(a+b)>>1;if(G[m*3]<=RP.t)a=m;else b=m}const u=h>0&&G.length&&RP.t>0;grind(u?G[a*3+1]:0,u?G[a*3+2]:0,RP.rate);rollSnd(h>0?RP.t<0||!G.length?state.crashV0||0:(G[a*3+2]||0)*500:0,.7)}crashParts(h);rpCam(dt);
  if(!RP.drag)$('rpT').value=Math.round((RP.t+1.4)/(RP.end+1.4)*1000);
  if(AC){let sl=0;const L=REC.sl;if(RP.play&&L.length){let i=RP.li;if(i>=L.length||L[i]>RP.t)i=0;while(i+2<L.length&&L[i+2]<=RP.t)i+=2;RP.li=i;if(L[i]<=RP.t)sl=L[i+1]}const t=AC.currentTime;au.sg.gain.setTargetAtTime(Math.min(.12,sl/200),t,.1);au.sf.frequency.setTargetAtTime(320+Math.min(sl,200)*2,t,.1);au.rgc.gain.setTargetAtTime(Math.min(.6,sl/45),t,.12)}}
 function rpToggle(){if(!RP.play&&RP.t>=(RP.ang===0?RP.shots[RP.shots.length-1].t1:RP.end)-.05){if(RP.ang===0)rpCut(0);else rpSet(-1.4)}RP.play=RP.play?0:1;rpUi()}
-function rpAngle(){RP.ang=(RP.ang+1)%4;RP.yaw=RP.pit=0;RP.zm=1;RP.sw=0;RP.lk=null;streamAt=1;if(RP.ang===0)rpCut(0);else if(RP.t>=RP.end-.1)rpSet(-1.4);RP.play=1;rpUi()}
+function rpAngle(){const held=RP.ang>=4;RP.ang=held?0:RP.ang+1&3;if(held)RP.sp=null;RP.yaw=RP.pit=0;RP.zm=1;RP.sw=0;RP.lk=null;streamAt=1;if(RP.ang===0)rpCut(0);else if(RP.t>=RP.end-.1)rpSet(-1.4);RP.play=1;rpUi()}
 function rpSeek(v){const t=v/1000*(RP.end+1.4)-1.4;if(RP.ang===0){let i=RP.shots.findIndex(s=>t>=s.t0&&t<s.t1);if(i<0)i=RP.shots.length-1;if(i!==RP.sh){RP.sh=i;RP.sw=0;streamAt=1}}rpSet(clamp(t,-1.4,RP.end))}
-function clearCrash(){if(AC)grind(0,0);TRI=null;rpStop();RP.wait=0;REC.on=false;fxRestore();unsplitAll();wreckReset();for(const c of AICR)sc.remove(c.pivot||c.g);AICR=[];document.body.classList.remove('crashing');$('crashWhy').hidden=true;if(AC){const t=AC.currentTime;au.sg.gain.setTargetAtTime(0,t,.1);au.rgc.gain.setTargetAtTime(0,t,.1)}for(const c of cars){if(c.pivot){sc.attach(c.g);sc.remove(c.pivot);c.pivot=null}}clearParticles();$('slow').style.display='none'}
+function clearCrash(){state.cfly=0;flyUi();if(AC)grind(0,0);TRI=null;rpStop();RP.wait=0;REC.on=false;fxRestore();unsplitAll();wreckReset();for(const c of AICR)sc.remove(c.pivot||c.g);AICR=[];document.body.classList.remove('crashing');$('crashWhy').hidden=true;if(AC){const t=AC.currentTime;au.sg.gain.setTargetAtTime(0,t,.1);au.rgc.gain.setTargetAtTime(0,t,.1)}for(const c of cars){if(c.pivot){sc.attach(c.g);sc.remove(c.pivot);c.pivot=null}}clearParticles();$('slow').style.display='none'}
 
 
 /* ================= weather and time of day ================= */
@@ -2079,29 +2082,35 @@ let cabKey='';
 
 /* ================= cameras ================= */
 const CAMS=['الكابينة','حرة','جنب السكة','طيران حر'];const flyKeys=new Set();
+function flyStep(dt){const F=state.fly;const fwdV=new THREE.Vector3(Math.sin(F.yaw)*Math.cos(F.pitch),Math.sin(F.pitch),Math.cos(F.yaw)*Math.cos(F.pitch));const right=new THREE.Vector3(Math.cos(F.yaw),0,-Math.sin(F.yaw));
+  const sp=F.speed*(flyKeys.has('fast')?4:1)*dt;const mv=new THREE.Vector3();
+  if(flyKeys.has('f'))mv.add(fwdV);if(flyKeys.has('b'))mv.sub(fwdV);if(flyKeys.has('r'))mv.sub(right);if(flyKeys.has('l'))mv.add(right);if(flyKeys.has('u'))mv.y+=1;if(flyKeys.has('d'))mv.y-=1;
+  if(mv.lengthSq()>0)F.pos.addScaledVector(mv.normalize(),sp);const gy=groundH(F.pos.x,F.pos.z)+1.2;if(F.pos.y<gy)F.pos.y=gy;
+  cam.position.copy(F.pos);cam.lookAt(F.pos.clone().add(fwdV));cam.fov=60}
+const flying=()=>state.mode==='crash'&&(RP.on?RP.ang===5:!!state.cfly);
+function flyFrom(sp){const d=new THREE.Vector3();cam.getWorldDirection(d);state.fly={pos:cam.position.clone(),yaw:Math.atan2(d.x,d.z),pitch:Math.asin(clamp(d.y,-1,1)),speed:sp}}
+function flyUi(){const f=flying();document.body.classList.toggle('flying',f);$('flyPad').hidden=!(f||state.mode==='drive'&&state.camMode===3);$('rpFly').classList.toggle('on',f);$('bCFly').classList.toggle('on',f);if(!f)flyKeys.clear()}
+function flyDolly(m){const F=state.fly;F.pos.x+=Math.sin(F.yaw)*Math.cos(F.pitch)*m;F.pos.y+=Math.sin(F.pitch)*m;F.pos.z+=Math.cos(F.yaw)*Math.cos(F.pitch)*m}
+function flyCrash(){state.cfly=!state.cfly;if(state.cfly){TRI=null;flyFrom(14)}flyUi()}
 function updateCamera(dt){if(DW&&DW.look){loco.g.visible=true;$('cab').style.display='none';$('hint').hidden=true;updateCab(false,at(state.s),0,dt);stopCam();cam.updateProjectionMatrix();return}const s=state.s,steamIn=TR.cab.in&&!state.lean,cfg=steamIn?Object.assign({hide:false},TR.cab.in):TR.cab;loco.g.visible=!(state.camMode===0&&cfg.hide);$('cab').style.display='none';$('hint').hidden=state.time>9||state.camMode===2||state.mode!=='drive'||state.cruise!=null;$('hint').textContent=state.camMode===3?'W A S D للحركة، Q و E تحت وفوق، Shift أسرع، والعجلة للسرعة':'اسحب على الشاشة عشان تلف الكاميرا';
  updateCab(state.camMode===0&&cfg.hide&&state.mode!=='crash',leanAt(s-cfg.back,cfg.x,cfg.y),headingAt(s-cfg.back),dt);
  if(state.camMode===0){const p=leanAt(s-cfg.back,cfg.x,cfg.y);{const sh=Math.min(1,state.v/40)*0.006+TILT.jolt*.03+Math.min(.012,TILT.max*.05);p.y+=Math.sin(state.time*17)*sh+Math.sin(state.time*5.3)*sh*0.7}cam.position.copy(p);const h=headingAt(s)+state.look.yaw,pt=state.look.pitch-0.04;cam.lookAt(p.x+Math.sin(h)*Math.cos(pt)*50,p.y+Math.sin(pt)*50,p.z+Math.cos(h)*Math.cos(pt)*50);cam.rotateZ(cantAt(s)+leanAng());cam.fov=steamIn?70:64}
  else if(state.camMode===1){const o=state.orbit;if(state.mode==='menu'&&!state.dragging)o.yaw+=dt*0.08;const tg=atL(s-7,2.4);const h=headingAt(s)+o.yaw;
   cam.position.set(tg.x+Math.sin(h)*Math.cos(o.pitch)*o.dist,tg.y+Math.sin(o.pitch)*o.dist,tg.z+Math.cos(h)*Math.cos(o.pitch)*o.dist);if(!(MP.drop&&Math.abs(Math.sin(o.yaw))>.5)&&cam.position.y<tg.y-1.4)cam.position.y=tg.y-1.4;if(MP.drop)cam.position.y=Math.max(cam.position.y,groundH(cam.position.x,cam.position.z)+1.5);cam.lookAt(tg);cam.fov=50}
  else{if(!state.sideCam||s>state.sideCam.s+40||s<state.sideCam.s-900){const cs=Math.min(s+180+rnd()*120,TOTAL-30);state.sideCam={s:cs,p:at(cs,(rnd()<.5?-1:1)*(10+rnd()*8),1.6+rnd()*2)}}cam.position.copy(state.sideCam.p);cam.lookAt(atL(s-8,2.4));cam.fov=34}
- if(state.camMode===3){const F=state.fly;const fwdV=new THREE.Vector3(Math.sin(F.yaw)*Math.cos(F.pitch),Math.sin(F.pitch),Math.cos(F.yaw)*Math.cos(F.pitch));const right=new THREE.Vector3(Math.cos(F.yaw),0,-Math.sin(F.yaw));
-  const sp=F.speed*(flyKeys.has('fast')?4:1)*dt;const mv=new THREE.Vector3();
-  if(flyKeys.has('f'))mv.add(fwdV);if(flyKeys.has('b'))mv.sub(fwdV);if(flyKeys.has('r'))mv.sub(right);if(flyKeys.has('l'))mv.add(right);if(flyKeys.has('u'))mv.y+=1;if(flyKeys.has('d'))mv.y-=1;
-  if(mv.lengthSq()>0)F.pos.addScaledVector(mv.normalize(),sp);const gy=groundH(F.pos.x,F.pos.z)+1.2;if(F.pos.y<gy)F.pos.y=gy;
-  cam.position.copy(F.pos);cam.lookAt(F.pos.clone().add(fwdV));cam.fov=60}
+ if(state.camMode===3)flyStep(dt)
  cam.updateProjectionMatrix()}
 // drag / wheel / pinch to rotate & zoom
 {const ptrs=new Map();let pinch0=0,dist0=0;
- canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});state.dragging=true;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=RP.on?RP.zm:state.mode==='crash'?state.crashDist:state.orbit.dist}});
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});state.dragging=true;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);dist0=flying()?0:RP.on?RP.zm:state.mode==='crash'?state.crashDist:state.orbit.dist}});
  canvas.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
-  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0){if(RP.on)RP.zm=clamp(dist0*pinch0/d,.35,5);else if(state.mode==='crash'){state.userZoom=true;state.crashDist=clamp(dist0*pinch0/d,10,300)}else state.orbit.dist=clamp(dist0*pinch0/d,8,260)}return}
-  if(RP.on){RP.yaw-=dx*.006;RP.pit=clamp(RP.pit+dy*.004,-1.2,1.4);return}if(state.mode==='crash'){state.crashAng-=dx*0.006;state.crashPitch=clamp(state.crashPitch+dy*0.004,0.03,1.3);return}
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0>0){if(flying()){flyDolly((d-pinch0)*.12);pinch0=d}else if(RP.on){if(RP.ang!==4){rpHold();dist0=1}RP.zm=clamp(dist0*pinch0/d,.35,5)}else if(state.mode==='crash'){state.userZoom=true;state.crashDist=clamp(dist0*pinch0/d,10,300)}else state.orbit.dist=clamp(dist0*pinch0/d,8,260)}return}
+  if(flying()){state.fly.yaw-=dx*.004;state.fly.pitch=clamp(state.fly.pitch-dy*.004,-1.45,1.45);return}if(RP.on){rpHold();RP.yaw-=dx*.006;RP.pit=clamp(RP.pit+dy*.004,-1.2,1.4);return}if(state.mode==='crash'){state.crashAng-=dx*0.006;state.crashPitch=clamp(state.crashPitch+dy*0.004,0.03,1.3);return}
   if(state.camMode===3){state.fly.yaw-=dx*0.004;state.fly.pitch=clamp(state.fly.pitch-dy*0.004,-1.45,1.45);return}
   if(state.camMode===0){state.look.yaw=clamp(state.look.yaw-dx*0.004,-1.9,1.9);state.look.pitch=clamp(state.look.pitch-dy*0.003,-0.6,0.5)}
   else if(state.camMode===1){state.orbit.yaw-=dx*0.006;state.orbit.pitch=clamp(state.orbit.pitch+dy*0.004,0.02,1.35)}});
  const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;if(!ptrs.size)state.dragging=false};canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
- canvas.addEventListener('wheel',e=>{e.preventDefault();if(state.camMode===3&&state.mode==='drive'){state.fly.speed=clamp(state.fly.speed*(1-e.deltaY*0.001),3,600);toast('سرعة الطيران: '+Math.round(state.fly.speed*3.6)+' كم/س',900);return}if(RP.on){RP.zm=clamp(RP.zm*(1+e.deltaY*.001),.35,5);return}if(state.mode==='crash'){state.userZoom=true;state.crashDist=clamp(state.crashDist*(1+e.deltaY*0.001),10,300);return}state.orbit.dist=clamp(state.orbit.dist*(1+e.deltaY*0.001),8,TAIL.n?900:260)},{passive:false});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();if(state.camMode===3&&state.mode==='drive'){state.fly.speed=clamp(state.fly.speed*(1-e.deltaY*0.001),3,600);toast('سرعة الطيران: '+Math.round(state.fly.speed*3.6)+' كم/س',900);return}if(flying()){flyDolly(-e.deltaY*.03);return}if(RP.on){rpHold();RP.zm=clamp(RP.zm*(1+e.deltaY*.001),.35,5);return}if(state.mode==='crash'){state.userZoom=true;state.crashDist=clamp(state.crashDist*(1+e.deltaY*0.001),10,300);return}state.orbit.dist=clamp(state.orbit.dist*(1+e.deltaY*0.001),8,TAIL.n?900:260)},{passive:false});
  canvas.addEventListener('dblclick',()=>{state.look.yaw=0;state.look.pitch=0})}
 
 /* ================= HUD ================= */
@@ -2222,7 +2231,7 @@ document.querySelectorAll('#qPick .tcard').forEach(b=>b.onclick=()=>{const k=b.d
  buildWorld();placeTrain(state.s);document.querySelectorAll('#qPick .tcard').forEach(x=>x.setAttribute('aria-pressed',x.dataset.q===k))});
 
 const FKM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyE:'u',KeyQ:'d',ShiftLeft:'fast',ShiftRight:'fast'};
-addEventListener('keydown',e=>{if(state.mode==='crash'&&!e.repeat){if(RP.on){if(e.code==='Space'){rpToggle();e.preventDefault()}else if(e.code==='KeyC')rpAngle();else if(e.code==='Escape'||e.code==='KeyR')rpStop()}else if(e.code==='KeyR'&&!$('crashOv').hidden)rpAsk()}if(state.mode!=='drive')return;if(state.camMode===3&&FKM[e.code]){flyKeys.add(FKM[e.code]);e.preventDefault();return}if(e.repeat&&!['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code))return;
+addEventListener('keydown',e=>{if(flying()&&FKM[e.code]){flyKeys.add(FKM[e.code]);e.preventDefault();return}if(state.mode==='crash'&&e.code==='KeyF'&&!e.repeat){if(RP.on)rpFly();else if(!RP.wait)flyCrash();return}if(state.mode==='crash'&&!e.repeat){if(RP.on){if(e.code==='Space'){rpToggle();e.preventDefault()}else if(e.code==='KeyC')rpAngle();else if(e.code==='Escape'||e.code==='KeyR')rpStop()}else if(e.code==='KeyR'&&!$('crashOv').hidden)rpAsk()}if(state.mode!=='drive')return;if(state.camMode===3&&FKM[e.code]){flyKeys.add(FKM[e.code]);e.preventDefault();return}if(e.repeat&&!['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code))return;
  if(e.code==='KeyX'){setCruise(state.cruise==null);return}
  if(e.code==='KeyN'){toggleSafe();return}
  if(e.code==='KeyT'){changeTrain();return}
@@ -2243,7 +2252,7 @@ const bh=$('bHorn');bh.addEventListener('pointerdown',()=>horn(true));['pointeru
  t.addEventListener('pointerdown',e=>{drag=true;t.setPointerCapture(e.pointerId);set(e)});t.addEventListener('pointermove',e=>{if(drag)set(e)});t.addEventListener('pointerup',()=>drag=false);t.addEventListener('pointercancel',()=>drag=false)}
 $('bStart').onclick=()=>{initAudio();AC&&AC.resume();setHornVoice();state.camMode=0;state.lean=false;state.look={yaw:0,pitch:0};KEEP?goOn():restart();toast('ارفع الذراع للجر وانطلق',2500)};$('bFresh').onclick=()=>{KEEP=null;keepUi();$('bStart').click()};$('bTrain').onclick=changeTrain;
 $('bWhy').onclick=()=>{const w=$('crashWhy');w.hidden=!w.hidden;$('bWhy').setAttribute('aria-expanded',!w.hidden)};
-$('bReplay').onclick=rpAsk;$('rpPlay').onclick=rpToggle;$('rpAng').onclick=rpAngle;$('rpSpd').onclick=()=>{RP.sp=RSPD[(RSPD.indexOf(RP.sp)+1)%RSPD.length];rpUi()};$('rpX').onclick=rpStop;$('rpT').oninput=e=>{RP.play=0;RP.drag=1;rpSeek(+e.target.value);rpUi()};$('rpT').onchange=()=>{RP.drag=0};for(const i of['bReplay','rpPlay','rpAng','rpSpd','rpX'])$(i).addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});
+$('bReplay').onclick=rpAsk;$('rpFly').onclick=rpFly;$('bCFly').onclick=flyCrash;$('rpPlay').onclick=rpToggle;$('rpAng').onclick=rpAngle;$('rpSpd').onclick=()=>{RP.sp=RSPD[(RSPD.indexOf(RP.sp)+1)%RSPD.length];rpUi()};$('rpX').onclick=rpStop;$('rpT').oninput=e=>{RP.play=0;RP.drag=1;rpSeek(+e.target.value);rpUi()};$('rpT').onchange=()=>{RP.drag=0};for(const i of['bReplay','rpPlay','rpAng','rpSpd','rpX'])$(i).addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});
 $('bCheckpoint').onclick=()=>resetTo(state.cp);$('bRestart1').onclick=restart;$('bRestart2').onclick=restart;$('bMenu1').onclick=showMenu;$('bMenu2').onclick=showMenu;
 
 /* ================= map editor (drag & draw) ================= */
@@ -2387,7 +2396,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612271445,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612271508,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
