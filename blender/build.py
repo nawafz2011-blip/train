@@ -205,8 +205,9 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
             def ell(yc,zc_,r):return [(yc+r*1.25*math.cos(k*math.pi/10),zc_+r*math.sin(k*math.pi/10)) for k in range(20)]
             hous=[(y0-1.25,lo(y0-1.25)+.03),(y0-.6,lo(y0-.6)+.15),(y0+.1,lo(y0+.1)+.17),(y0+.65,lo(y0+.65)+.12),(y0+.92,lo(y0+.92)),(y0+.6,lo(y0+.6)-.10),(y0,lo(y0)-.10),(y0-.7,lo(y0-.7)-.05)]
             strip=[(y0-1.05,lo(y0-1.05)+.012),(y0-.7,lo(y0-.7)-.022),(y0,lo(y0)-.066),(y0+.58,lo(y0+.58)-.066),(y0+.80,lo(y0+.80)-.0),(y0+.56,lo(y0+.56)-.038),(y0,lo(y0)-.038),(y0-.7,lo(y0-.7)+.004)]
+            rd=opt.get('lens');yq=L+nl*.60;LN=((-.004,'black',[ell(yq,1.12,.24)]),(-.009,'metal',[ell(yq+.02,1.12,.19)]),(-.013,'lamp',[ell(yq+.03,1.12,.155)])) if rd else None
             for s in(-1,1):
-                for off,mt,Ps in((-.004,'black',[hous]),(-.009,'metal',[ell(y0+.36,lo(y0+.36)+.035,.078),ell(y0+.03,lo(y0+.03)+.045,.078),ell(y0-.28,lo(y0-.28)+.045,.062)]),(-.013,'lamp',[ell(y0+.36,lo(y0+.36)+.035,.056),ell(y0+.03,lo(y0+.03)+.045,.056),strip])):
+                for off,mt,Ps in LN or ((-.004,'black',[hous]),(-.009,'metal',[ell(y0+.36,lo(y0+.36)+.035,.078),ell(y0+.03,lo(y0+.03)+.045,.078),ell(y0-.28,lo(y0-.28)+.045,.062)]),(-.013,'lamp',[ell(y0+.36,lo(y0+.36)+.035,.056),ell(y0+.03,lo(y0+.03)+.045,.056),strip])):
                     for P in Ps:extra.append(boolean(prism(P,'X',s*.10,s*2.2,mt),body_loft(sec,rows,rings[1:],off,mt),'INTERSECT'))
             # snow plough and valance close the gap between nose and rails
             pl=[(math.copysign(1,s)*hw*.90*max(0,1-t**2.5)**.56,L+nl*t) for s,ts in((-1,frange(0,.951,.05)),(1,frange(0,.951,.05)[::-1])) for t in ts]
@@ -228,6 +229,8 @@ def emu(name,hw,h,sh,L,nl,kind,bands,win,doors,roof_z,z0=1.18,tip=1.25,doorpaint
             b=boolean(b,shear(prism(rrect(hw*1.72,zt-z1+.16,.24,7),'Y',f0-.02,f0+1.2,'black',0,0,(zt+z1-.16)/2)))
             sg=opt.get('sign',True);b=boolean(b,shear(prism(rrect(hw*1.60,zt-z1-(.36 if sg else .10),.18,7),'Y',f0-.075,f0+1.2,'glass',0,0,(zt-(.36 if sg else .10)+z1)/2+.02)))
             if sg:b=boolean(b,shear(prism(rrect(1.2,.2,.04,3),'Y',f0-.05,f0+1.2,'yellow',0,0,zt-.17)))
+            if 'cabwin' in opt:
+                y_,z_,w_,h_=opt['cabwin'];b=boolean(b,join([prism([(y_-w_/2,cz(z_)-h_/2),(y_+w_/2+h_*slope*.9,cz(z_)-h_/2),(y_+w_/2,cz(z_)+h_/2),(y_-w_/2,cz(z_)+h_/2)],'X',s*(hw-.12),s*(hw+.3),'glass') for s in(-1,1)]))
             lz=opt.get('lz',.90);b=boolean(b,join([shear(prism([(s*hw*.36,lz-.10),(s*hw*.84,lz-.04),(s*hw*.86,lz+.17),(s*hw*.70,lz+.15),(s*hw*.36,lz+.02)][::s],'Y',f0-.07,f0+1.2,'black')) for s in(-1,1)]))
             for s in(-1,1):
                 for d,r in((.0,.062),(.17,.062)):extra.append(shear(lathe([(0,.0),(r,.0),(r+.012,.02),(r-.005,.045),(0,.05)],16,'Y',s*(hw*.60+d),f0-.068,lz+.035,['lamp','metal'],[0,1,1,0])))
@@ -529,6 +532,8 @@ go('hood',hood);go('more',all_more)
 from road import all_road
 go('road',all_road)
 go('eloco',eloco)
+from world import west,croc,old64,wedge
+go('west',west);go('croc',lambda:croc(louvre,ringprism));go('old64',lambda:old64(emu));go('wedge',lambda:wedge(emu,MODELS))
 from steam import all_steam,all_rest
 from tank import all_tank,all_more as tank_more
 go('tankeng',all_tank);go('tankmore',tank_more)
