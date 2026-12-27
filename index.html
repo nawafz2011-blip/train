@@ -178,9 +178,10 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
 @media (max-height:520px){#startOv .trains,#startOv #trainPick,#startOv #trainPick2{grid-auto-columns:158px}.pcard .cap{padding:3px 8px 5px;gap:0}.pcard b{font-size:14px}.pcard .cap span{font-size:11px}#startOv .row.go{padding:8px 20px 8px}#startOv .big{padding:9px 14px}
  .pcard .cap .inf,.pcard .tspd i{display:none}}
 @media (max-width:640px){#sel{display:none}}
-</style>
+#pauseOv{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,10,14,.62);color:#fff;border:0;width:100%;font:inherit;cursor:pointer}#pauseOv[hidden]{display:none}#pauseOv b{font-size:28px}#pauseOv span{font-size:17px;opacity:.85}</style>
 </head>
 <body>
+<button id="pauseOv" hidden><b>اللعبة واقفة</b><span>اضغط عشان تكمّل</span></button>
 
 <div id="loading">جاري تجهيز الخط…</div>
 <script>
@@ -1748,7 +1749,7 @@ function carCollide(dt){const all=cars.concat(AICR,FRAGS);const n=all.length;con
   if(Math.abs(A.p.y-B.p.y)>A.c.half.y+B.c.half.y)continue;let best=1e9,nx=0,nz=0;
   for(const ax of[A.f,A.r,B.f,B.r]){const pa=Math.abs(A.f.x*ax.x+A.f.z*ax.z)*A.hz+Math.abs(A.r.x*ax.x+A.r.z*ax.z)*A.hx,pb=Math.abs(B.f.x*ax.x+B.f.z*ax.z)*B.hz+Math.abs(B.r.x*ax.x+B.r.z*ax.z)*B.hx;const d=dx*ax.x+dz*ax.z;const ov=pa+pb-Math.abs(d);if(ov<=0){best=-1;break}if(ov<best){best=ov;const sg=d<0?-1:1;nx=ax.x*sg;nz=ax.z*sg}}
   if(best<=0)continue;const ca=A.c,cb=B.c;const ma=ca.m||1,mb=cb.m||1,fa=ca.onTrack?0:cb.onTrack?1:mb/(ma+mb),fb=cb.onTrack?0:ca.onTrack?1:ma/(ma+mb);
-  ca.pivot.position.x-=nx*best*fa;ca.pivot.position.z-=nz*best*fa;cb.pivot.position.x+=nx*best*fb;cb.pivot.position.z+=nz*best*fb;
+  {const ap=Math.abs((cb.rb.vel.x-ca.rb.vel.x)*nx+(cb.rb.vel.z-ca.rb.vel.z)*nz);best=Math.min(best,(7+ap)*dt)}ca.pivot.position.x-=nx*best*fa;ca.pivot.position.z-=nz*best*fa;cb.pivot.position.x+=nx*best*fb;cb.pivot.position.z+=nz*best*fb;
   const vr=(cb.rb.vel.x-ca.rb.vel.x)*nx+(cb.rb.vel.z-ca.rb.vel.z)*nz;if(vr<0){const j=-1.07*vr;if(!ca.onTrack){ca.rb.vel.x-=nx*j*fa;ca.rb.vel.z-=nz*j*fa}if(!cb.onTrack){cb.rb.vel.x+=nx*j*fb;cb.rb.vel.z+=nz*j*fb}
    if(!state.safe&&-vr>2.5&&(ca.onTrack!==cb.onTrack)){const on=ca.onTrack?ca:cb,sg=ca.onTrack?-1:1;const cs=on.sF-on.len/2;const vel=fwd(cs).multiplyScalar(on.vT*0.85).add(new THREE.Vector3(nx,0,nz).multiplyScalar(sg*(-vr)*0.55)).setY(0.4);freeCar(on,vel,new THREE.Vector3((rnd()-.5)*0.4,sg*(rnd()-.5)*0.8,(rnd()-.5)*0.4));on.vT*=0.7;toast('العربة اللي طاحت صدمت عربة على السكة وطلّعتها',2000)}
    if(-vr>17&&!state.safe){const q=[ca,cb].filter(c=>!c.frag&&!c.update&&!c.onTrack&&c!==cars[0]).sort((x,y)=>(x.m||1)-(y.m||1))[0];if(q)q.wantSplit=q.wantSplit||1}if(-vr>3&&(ca.ccd||0)<=0){impactSnd(Math.min(1,-vr/12));ca.ccd=0.4;const kk=Math.min(1,-vr/14);const nn=new THREE.Vector3(nx,0,nz);let sx=0,sz=0,m=0;for(const [U,V] of[[A,B],[B,A]])for(const e of[-1,0,1])for(const h of[-1,0,1]){const x=U.p.x+U.f.x*U.hz*e*1.06+U.r.x*U.hx*h,z=U.p.z+U.f.z*U.hz*e*1.06+U.r.z*U.hx*h,qx=x-V.p.x,qz=z-V.p.z;if(Math.abs(qx*V.f.x+qz*V.f.z)<V.hz+1.1&&Math.abs(qx*V.r.x+qz*V.r.z)<V.hx+.35){sx+=x;sz+=z;m++}}const w=m?new THREE.Vector3(sx/m,(A.p.y+B.p.y)/2+(rnd()-.5)*.6,sz/m):A.p.clone().lerp(B.p,.5);crashFx(ca,w.clone().sub(A.p),kk,nn.clone().negate());crashFx(cb,w.clone().sub(B.p),kk,nn)}}}
@@ -1918,7 +1919,7 @@ let TRI=null;function triSet(c){const v=state.v0c,cs=clamp(c.sF-c.len/2,0,TOTAL)
 function triCam(dt){if(!TRI)return;if(state.dragging||state.userZoom){TRI=null;return}const T=TRI,cp=cam.position,slow=state.crashT<6;T.t.lerp(state.crashCenter,1-Math.exp(-dt*9));const d=T.p.distanceTo(T.t),f=clamp(2*Math.atan((state.crashKind==='cliff'?26+d*.05:13)/d)*57.3,9,62);T.fov+=(f-T.fov)*(1-Math.exp(-dt*4));if(slow){cp.copy(T.p);cam.fov=T.fov;cam.lookAt(T.t.x,T.t.y,T.t.z);cam.updateProjectionMatrix();return}
  T.k+=dt/1.8;if(T.k>=1){TRI=null;return}const u=T.k*T.k*(3-2*T.k);cp.lerpVectors(T.p,_tq.copy(cp),u);cp.y=Math.max(cp.y,groundH(cp.x,cp.z)+3);cam.fov=lerp(T.fov,50,u);cam.lookAt(state.crashCenter.x,state.crashCenter.y-u,state.crashCenter.z);cam.updateProjectionMatrix()}
 const _tq=new THREE.Vector3();
-function crashUpdate(dt){const slow=state.crashT<6?0.35:1;const sdt=dt*slow;state.crashT+=dt;REC.t+=sdt;const N=8,h=sdt/N;aiCrashStep(sdt);
+function crashUpdate(dt){const slow=.35+.65*sstep(state.crashT,5.2,7.6);const sdt=dt*slow;state.crashT+=dt;REC.t+=sdt;const N=8,h=sdt/N;aiCrashStep(sdt);
  if(TAIL.n){const T=TAIL,l=cars[cars.length-1],end=l.onTrack?l.sF-l.len-GAP:(l.gs-(Math.abs(fwdOf(l).dot(fwd(l.gs)))*l.half.z+.6));if(REC.t<=sdt+1e-6){twDrop();T.v=state.crashV0;T.cs=state.s-T.off0}T.v=Math.max(0,T.v-(l.onTrack?.6:CUT?Math.max(1.6,state.crashV0/13):1.6)*sdt);if(l.onTrack&&!l.broken)T.v=Math.min(T.v,l.vT+.4);T.cs+=T.v*sdt;if(CUT)twStep();else if(T.cs>end){const push=T.v;T.cs=Math.max(T.cs-T.v*sdt,Math.min(T.cs,end));if(l.onTrack)T.v=Math.min(T.v,l.vT);else if(push>.5){const f=fwd(l.gs),v=l.rb.vel.dot(f);if(v<push*.9)l.rb.vel.addScaledVector(f,Math.min(push*.9-v,30*sdt));T.v=Math.max(0,push-9*sdt)}}REC.tl.push(REC.t,T.cs);T.t=REC.t;tailPlace(T.cs,state.odo)}
  for(const c of cars.concat(AICR))if(c.wantSplit){if(c.wantSplit<30&&(WT.length||wrLast||WQ.some(q=>q[0]===c))){c.wantSplit++;if(WQ.length&&WQ[0][0]!==c)WQ.sort((x,y)=>(y[0]===c)-(x[0]===c));continue}c.wantSplit=0;if(!c.split&&!c.onTrack&&!c.tip&&c.len>=11&&(state.nSplit||0)<(isMobile?2:3)){state.nSplit=(state.nSplit||0)+1;splitCar(c)}}
  state.slide=0;sndBudget=0;for(const c of cars.concat(AICR,FRAGS)){if(!c.onTrack&&c.pivot){const P=c.pivot.position;let bs=c.gs,bd=1e9;for(let q=c.gs-80;q<=c.gs+80;q+=4){const a=at(q);const dd=(a.x-P.x)**2+(a.z-P.z)**2;if(dd<bd){bd=dd;bs=q}}c.gs=bs;setGround(c)}}
@@ -2006,7 +2007,7 @@ function rpStart(){if(state.mode!=='crash'||RP.on)return;while(WQ.length||WT.len
  document.body.classList.add('replay');$('slow').style.display='block';$('crashOv').hidden=true;$('rpBar').hidden=false;rpUi()}
 function rpStop(){if(AC){grind(0,0);if(au.L)rollSnd(0,0)}if(!RP.on){$('rpBar').hidden=true;return}rpSet(1e9);for(const [o,p,q] of RP.fin)setWorldPose(o,p,q);cutUpdate();for(const o of BROKEN)o.rp=null;wipeParticles();RP.on=0;RP.dm=[];RP.fin=null;RP.shots=[];RP.keys=[];REC.on=true;state.cfly=0;flyUi();document.body.classList.remove('replay');$('slow').style.display='none';$('rpBar').hidden=true;$('crashOv').hidden=false;if(AC)for(const g of[au.sg,au.rgc])g.gain.setTargetAtTime(0,AC.currentTime,.05)}
 // the rest of the crash runs quickly first if it has not come to rest yet
-function rpAsk(){if(state.mode!=='crash'||RP.on||RP.wait)return;state.cfly=0;flyUi();RP.wait=1;$('bReplay').textContent='لحظة، يكمل الحادث…';state.crashT=Math.max(state.crashT,6)}
+function rpAsk(){if(state.mode!=='crash'||RP.on||RP.wait)return;state.cfly=0;flyUi();RP.wait=1;$('bReplay').textContent='لحظة، يكمل الحادث…';state.crashT=Math.max(state.crashT,7.6)}
 function rpWait(){const t0=performance.now();do{if(crashSettled()){$('bReplay').textContent='إعادة بطيئة';rpStart();return}crashUpdate(.04)}while(performance.now()-t0<24)}
 function rpUi(){$('rpPlay').textContent=RP.play?'وقف':'شغّل';$('rpAng').textContent='الزاوية: '+RANG[RP.ang];$('rpSpd').textContent='السرعة: '+RSN[RSPD.indexOf(RP.sp)];flyUi()}
 function rpFrame(dt){const sh=RP.shots[RP.sh],r=RP.sp??(RP.ang===0?sh.r:.25);let h=RP.play?dt*r:0;if(h){const lim=RP.ang===0?sh.t1:RP.end;if(RP.t+h>=lim){if(RP.ang===0&&RP.sh<RP.shots.length-1){rpCut(RP.sh+1);h=0}else{h=0;RP.play=0;rpUi()}}else rpSet(RP.t+h)}if(AC&&au.L){RP.rate=.5+.5*Math.min(1,r);const G=REC.gr||[];let a=0,b=G.length/3-1;while(b-a>1){const m=(a+b)>>1;if(G[m*3]<=RP.t)a=m;else b=m}const u=h>0&&G.length&&RP.t>0;grind(u?G[a*3+1]:0,u?G[a*3+2]:0,RP.rate);rollSnd(h>0?RP.t<0||!G.length?state.crashV0||0:(G[a*3+2]||0)*500:0,.7)}crashParts(h);rpCam(dt);
@@ -2412,7 +2413,16 @@ addEventListener('resize',()=>{if(!$('edOv').hidden)edDraw()});
 /* ================= loop ================= */
 let last=performance.now();const cv=new THREE.Vector3();
 let fpsN=0,fpsT=performance.now();
-function frame(now){if(now-last<1000/62){requestAnimationFrame(frame);return}
+let AWAY=0,LOOP=1;
+function awayAC(){if(!AC)return;try{if(AWAY){if(AC.state!=='suspended'&&AC.state!=='closed')AC.suspend().catch(()=>{})}else if(AC.state!=='running')AC.resume().catch(()=>{})}catch(e){}}
+function goAway(){if(!AWAY){AWAY=1;try{horn(false)}catch(e){}flyKeys.clear()}awayAC()}
+function comeBack(){if(document.hidden||!AWAY)return;if(state.mode==='drive'||state.mode==='crash'){AWAY=2;$('pauseOv').hidden=false}else unpause()}
+function unpause(){AWAY=0;$('pauseOv').hidden=true;awayAC();if(!LOOP){LOOP=1;last=fpsT=performance.now();fpsN=0;requestAnimationFrame(frame)}}
+document.addEventListener('visibilitychange',()=>document.hidden?goAway():comeBack());
+addEventListener('pagehide',goAway);addEventListener('pageshow',comeBack);document.addEventListener('freeze',goAway);document.addEventListener('resume',comeBack);
+$('pauseOv').onclick=unpause;
+addEventListener('keydown',e=>{if(AWAY!==2)return;e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)unpause()},true);
+function frame(now){if(AWAY){LOOP=0;return}if(now-last<1000/62){requestAnimationFrame(frame);return}
  fpsN++;if(now-fpsT>2500){const fps=fpsN*1000/(now-fpsT);fpsN=0;fpsT=now;window.__fps=fps;if(!document.hidden&&state.mode==='drive'&&QUAL.post>1&&FXP.on){FXP.slow=fps<26?FXP.slow+1:0;if(FXP.slow>=3){FXP.slow=0;if(FXP.ao)FXP.ao=false;else FXP.on=false}}}
  const dt=Math.min(0.05,(now-last)/1000);last=now;if(!frame.st||now-frame.st>250){frame.st=now;streamChunks()}
  windU.value+=dt;if(state.mode==='drive'){const dt1=dt*TILT.slow;for(let i=0;i<4;i++)physics(dt1/4);state.time+=dt1;updateAI(dt1);checkRules(dt1)}if(state.mode==='drive'){updateHaz(dt*TILT.slow)}updateCross(dt);if(state.mode==='drive'||state.mode==='end')updateStops(dt);updateSignals();envUpdate(dt);
@@ -2437,9 +2447,9 @@ buildTrain(trainKey);pickTrain(trainKey);state.cp=freshCp();
 $('loading').remove();showMenu();drawLever();
 tintParticles();
 requestAnimationFrame(frame);
-addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
+addEventListener('pointerdown',()=>{if(!AWAY)awayAC()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612271542,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612272031,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
