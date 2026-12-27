@@ -229,6 +229,7 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
 
 <div id="actions" class="hud">
   <button class="btn" id="bCam">الكاميرا<span class="key">C</span></button>
+  <button class="btn" id="bTrain">غيّر القطار<span class="key">T</span></button>
   <button class="btn" id="bSwitch">التحويلة<span class="key">V</span></button>
   <button class="btn" id="bSafe" aria-pressed="false">بدون حوادث<span class="key">N</span></button>
   <button class="btn" id="bCruise">مثبت السرعة<span class="key">X</span></button>
@@ -250,7 +251,7 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
     <div class="upd" id="upd" hidden><div><b>فيه تحديث جديد</b><span id="updNote"></span></div><button class="big" id="bUpd">تحديث</button></div>
     <div class="pickLbl">اختر الخريطة</div>
     <div class="trains" id="mapPick"></div>
-    <div class="pickLbl">اختر القطار</div>
+    <div class="pickLbl" id="lblTrain">اختر القطار</div>
     <div class="trains" id="trainPick"></div>
     <div class="pickLbl">على شكل قطارات حقيقية</div>
     <div class="trains" id="trainPick2"></div>
@@ -267,11 +268,12 @@ body:has(#startOv:not([hidden])) .hud:not(#toast){visibility:hidden}
       <kbd>S / ↓</kbd><span>تخفيف ثم فرامل</span>
       <kbd>Space</kbd><span>فرامل طوارئ</span>
       <kbd>C</kbd><span>تغيير الكاميرا</span>
+      <kbd>T</kbd><span>تغيير القطار</span>
       <kbd>H</kbd><span>البوق أو الصافرة</span>
       <kbd>X</kbd><span>مثبت السرعة (وبعدها W و S تغيّر السرعة)</span>
       <kbd>سحب</kbd><span>لف الكاميرا، والعجلة للتقريب</span>
     </div>
-    <div class="row go"><div id="sel"><b></b><span></span></div><button class="big" id="bStart">ابدأ الرحلة</button><button class="big sec" id="bCars">تعديل القطار</button><button class="big sec" id="bEditor">اصنع خريطة جديدة</button></div>
+    <div class="row go"><div id="sel"><b></b><span></span></div><button class="big" id="bStart">ابدأ الرحلة</button><button class="big sec" id="bFresh" hidden>من البداية</button><button class="big sec" id="bCars">تعديل القطار</button><button class="big sec" id="bEditor">اصنع خريطة جديدة</button></div>
   </div>
 </div>
 
@@ -2188,7 +2190,11 @@ function finish(){state.mode='end';const paxN=state.pax,okN=TRIP.filter(t=>t.st=
  $('eTitle').textContent=err<10?'توقف ممتاز في المحطة':s<STOP_S?'وقفت قبل العلامة':'تجاوزت العلامة';
  $('eStats').innerHTML=`<span>القطار</span><span>${TR.name}</span><span>بُعدك عن علامة التوقف</span><span>${err.toFixed(1)} م</span>${isPax()?`<span>الركاب اللي وصلتهم</span><span>${state.carried}</span>`:''}${TRIP.length?`<span>المحطات اللي وقفت فيها</span><span>${okN} من ${TRIP.length}</span>`:''}<span>وقت الرحلة</span><span>${fmtTime(state.time)}</span><span>الجدول</span><span>${fmtTime(schedule())}</span><span>وقت تجاوز السرعة</span><span>${Math.round(state.overT)} ث</span><span><b>النقاط</b></span><span><b>${pts}</b></span>`;
  const tk=finish.k=(finish.k||0)+1;setTimeout(()=>{if(state.mode==='end'&&finish.k===tk)$('endOv').hidden=false},DW?7000:900)}
-function showMenu(){leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:clamp(TRAIN_LEN*0.35,40,110)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;selBar();showSel();placeTrain(state.s)}
+let KEEP=null;
+function keepUi(){$('bStart').textContent=KEEP?'كمّل من مكانك':'ابدأ الرحلة';$('bFresh').hidden=!KEEP;$('bEditor').hidden=!!KEEP}
+function changeTrain(){if(state.mode!=='drive')return;const k={trip:null,s:state.s,v:0,time:state.time,score:state.score,lever:0,odo:state.odo,route:state.route.map(t=>({...t})),lane:state.lane};horn(false);showMenu();KEEP=k;keepUi();$('lblTrain').scrollIntoView({block:'start'})}
+function goOn(){const k=KEEP;KEEP=null;keepUi();state.overT=0;resetTo(k);hazRearm(k.s,0);TRIP=TRIP.filter(t=>STATIONS[t.i].stop>k.s+300);state.cp={...k,...snapTrip()};state.nextCp=k.s+2000}
+function showMenu(){KEEP=null;keepUi();leanReset();clearHaz();closeStop();TRIP=[];clearAI();state.route=[];state.lane=0;for(const X of XOVERS){X.div=false;X.passed=false;X.sigPassed=false}$('flyPad').hidden=true;flyKeys.clear();clearCrash();state.cruise=null;uiCruise();state.mode='menu';Object.assign(state,{s:START_FRONT,v:0,odo:0,force:0,em:false});state.camMode=1;state.orbit={yaw:Math.PI+0.6,pitch:0.2,dist:clamp(TRAIN_LEN*0.35,40,110)};setLever(0);['crashOv','endOv'].forEach(i=>$(i).hidden=true);$('startOv').hidden=false;selBar();showSel();placeTrain(state.s)}
 function pickTrain(k){if(k!==trainKey||!cars.length){buildTrain(k);try{localStorage.setItem('desertTrain',k)}catch(e){}}document.querySelectorAll('#trainPick .tcard,#trainPick2 .tcard').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));setHornVoice();selBar();state.orbit.dist=clamp(TRAIN_LEN*0.35,40,110);placeTrain(state.s)}
 const REALK=['croc','old64','wedge'];for(const [id,F] of[['trainPick',k=>!TK[k]&&!REALK.includes(k)],['trainPick2',k=>TK[k]||REALK.includes(k)]])$(id).innerHTML=Object.entries(TRAINS).filter(([k])=>F(k)).map(([k,t])=>`<button class="tcard pcard" data-k="${k}" aria-pressed="false" title="${t.info}"><div class="pic"><img src="tex/t_${k}.webp" alt="" loading="lazy" decoding="async" onerror="this.remove()"></div><div class="cap"><b>${t.name}</b><span class="inf">${t.info}</span><span class="tspd">حتى ${t.vmax} كم/س<i> · وصلة ${t.cpl}</i></span></div></button>`).join('');
 document.querySelectorAll('#trainPick .tcard,#trainPick2 .tcard').forEach(b=>b.onclick=()=>pickTrain(b.dataset.k));
@@ -2219,6 +2225,7 @@ const FKM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',Ke
 addEventListener('keydown',e=>{if(state.mode==='crash'&&!e.repeat){if(RP.on){if(e.code==='Space'){rpToggle();e.preventDefault()}else if(e.code==='KeyC')rpAngle();else if(e.code==='Escape'||e.code==='KeyR')rpStop()}else if(e.code==='KeyR'&&!$('crashOv').hidden)rpAsk()}if(state.mode!=='drive')return;if(state.camMode===3&&FKM[e.code]){flyKeys.add(FKM[e.code]);e.preventDefault();return}if(e.repeat&&!['KeyW','KeyS','ArrowUp','ArrowDown'].includes(e.code))return;
  if(e.code==='KeyX'){setCruise(state.cruise==null);return}
  if(e.code==='KeyN'){toggleSafe();return}
+ if(e.code==='KeyT'){changeTrain();return}
  if(e.code==='KeyV'){toggleSwitch();return}
  if(state.cruise!=null&&['KeyW','ArrowUp','KeyS','ArrowDown'].includes(e.code)){cruiseAdj(e.code==='KeyW'||e.code==='ArrowUp'?10:-10);e.preventDefault();return}
  if(e.code==='KeyW'||e.code==='ArrowUp'){setLever(state.lever+0.1);e.preventDefault()}
@@ -2234,7 +2241,7 @@ $('bCam').onclick=cycleCam;document.querySelectorAll('#flyPad .fb').forEach(b=>{
 const bh=$('bHorn');bh.addEventListener('pointerdown',()=>horn(true));['pointerup','pointerleave','pointercancel'].forEach(ev=>bh.addEventListener(ev,()=>horn(false)));
 {const t=$('ltrack');let drag=false;const set=e=>{if(state.cruise!=null)setCruise(false);const b=t.getBoundingClientRect();setLever(1-2*clamp((e.clientY-b.top)/b.height,0,1))};
  t.addEventListener('pointerdown',e=>{drag=true;t.setPointerCapture(e.pointerId);set(e)});t.addEventListener('pointermove',e=>{if(drag)set(e)});t.addEventListener('pointerup',()=>drag=false);t.addEventListener('pointercancel',()=>drag=false)}
-$('bStart').onclick=()=>{initAudio();AC&&AC.resume();setHornVoice();state.camMode=0;state.lean=false;state.look={yaw:0,pitch:0};restart();toast('ارفع الذراع للجر وانطلق',2500)};
+$('bStart').onclick=()=>{initAudio();AC&&AC.resume();setHornVoice();state.camMode=0;state.lean=false;state.look={yaw:0,pitch:0};KEEP?goOn():restart();toast('ارفع الذراع للجر وانطلق',2500)};$('bFresh').onclick=()=>{KEEP=null;keepUi();$('bStart').click()};$('bTrain').onclick=changeTrain;
 $('bWhy').onclick=()=>{const w=$('crashWhy');w.hidden=!w.hidden;$('bWhy').setAttribute('aria-expanded',!w.hidden)};
 $('bReplay').onclick=rpAsk;$('rpPlay').onclick=rpToggle;$('rpAng').onclick=rpAngle;$('rpSpd').onclick=()=>{RP.sp=RSPD[(RSPD.indexOf(RP.sp)+1)%RSPD.length];rpUi()};$('rpX').onclick=rpStop;$('rpT').oninput=e=>{RP.play=0;RP.drag=1;rpSeek(+e.target.value);rpUi()};$('rpT').onchange=()=>{RP.drag=0};for(const i of['bReplay','rpPlay','rpAng','rpSpd','rpX'])$(i).addEventListener('keydown',e=>{if(e.code==='Space')e.preventDefault()});
 $('bCheckpoint').onclick=()=>resetTo(state.cp);$('bRestart1').onclick=restart;$('bRestart2').onclick=restart;$('bMenu1').onclick=showMenu;$('bMenu2').onclick=showMenu;
@@ -2380,7 +2387,7 @@ tintParticles();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended')AC.resume()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612271334,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612271445,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
