@@ -27,6 +27,8 @@
 
 اللعبة تحتاج هذي جنب بعض: `index.html` و`three.module.js` و`models.js` ومجلد `tex/`. عشان تشغلها على جهازك استخدم سيرفر محلي مثل `python3 -m http.server`.
 
+أصوات القطارات (`trains.js`) تسجيلات حقيقية من قطارات بخار وديزل وكهرباء، برخصة CC0 من نفس المصدر. التركيب في `tools/train_sounds.py`، وفيه رقم كل تسجيل.
+
 أصوات الحوادث (`sounds.js`) تسجيلات حقيقية برخصة CC0 من [Freesound](https://freesound.org) عن طريق FSD50K. كل سرعة لها أصواتها: تحت 60 كم/س، ولين 140، ولين 260، وفوقها. التركيب في `tools/sounds.py`، وفيه رقم كل تسجيل.
 
 خامات الأرض والحصى والصخر وجذع النخل، وصور العشب والشجيرات (`plants.webp` و`leaf.webp`)، في `tex/` من [Poly Haven](https://polyhaven.com) برخصة CC0. النخلة والسعفة تصميم أصلي (`blender/flora.py` و`blender/plants.py`).
