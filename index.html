@@ -1558,11 +1558,17 @@ function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
   Object.assign(au.S,B);au.HL=LOOPS;au.Y=G}).catch(e=>console.warn('snd',e))}
 // recordings of real trains (trains.js), driven by what this train is doing right now
 const JN={stop:1};
+function beatStep(v,t,on){if(!on||v<.2){JN.tn=0;return}const r=v*4/(2*Math.PI*(loco.RD||.9))*(TILT.slow||1),h=r<7?r:7+6.5*(1-Math.exp(-(r-7)/16)),fz=ssB(r,5,12),g=.12+.5*Math.max(clamp(state.force/TR.F,0,1.2),.55*(JN.pw||0));let tn=JN.tn||0;
+ for(let i=0;i<4;i++){let nx;if(r<7){const b=state.odo/(2*Math.PI*(loco.RD||.9))*4;nx=t+(Math.ceil(b)-b)/r;if(tn)while(nx<tn+.55/h)nx+=1/r}else nx=tn&&tn>t-.25?tn+1/h:t+.02;if(nx>t+.14)break;tn=JN.tn=Math.max(nx,t+.003);puffAt(tn,g,h,fz)}}
+const ssB=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function puffAt(at,gain,h,fz){const n=JN.c4=((JN.c4||0)+1)%8,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter(),G=Math.min(.95,.18+gain*1.25)*(1+.55*fz)*(n%4===1?1.18:.94)*(state.camMode===0?.6:1);s.buffer=au.S['puff'+n];s.playbackRate.value=.95+.05*Math.random()+.42*fz;f.type='lowpass';f.frequency.value=2200+11000*Math.min(1,gain*1.7+.35*fz);
+ const off=.028*fz;g.gain.setValueAtTime(G,at);if(fz>0){const e=Math.max(.05,.92/h);g.gain.setValueAtTime(G,at+e*.45);g.gain.linearRampToValueAtTime(G*(1-.97*fz),at+e);g.gain.linearRampToValueAtTime(0,at+Math.max(e+.02,.5*(1-fz)+e))}
+ s.connect(f).connect(g).connect(au.bus);if(au.rv){const w=AC.createGain();w.gain.value=.25*(1-.75*fz);g.connect(w).connect(au.rv)}s.start(at,off);s.stop(at+.55)}
 function trainSnd(v,power,live){const Y=au.Y,t=AC.currentTime,dt=Math.min(.1,Math.max(0,t-(JN.t??t)));JN.t=t;const on=state.mode==='drive'&&live,st=STEAMK.includes(trainKey),di=DSLK.includes(trainKey),el=!st&&!di,cab=state.camMode===0?.6:1,ss=(x,a,b)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
  const s=(k,g,r,c=.15)=>{Y[k].g.gain.setTargetAtTime(on?g*cab:0,t,on?c:.5);if(r)Y[k].b.playbackRate.setTargetAtTime(r,t,c)},pw=JN.pw=on?lerp(JN.pw||0,power,1-Math.exp(-dt*(power>(JN.pw||0)?1.2:.9))):0;
  s('dieselIdle',di?.95*(1-.7*Math.min(1,pw*2)):0,.97+.22*pw,.25);s('dieselPull',di?1.3*Math.min(1,pw*1.8):0,.80+.42*pw,.25);
  const hi=ss(v,6,20);s('motorLow',el?Math.min(1,v/2.5)*(1-hi)*(.30+.85*pw):0,.62+.045*Math.min(v,16));s('motor',el?hi*(.30+.65*pw)*(v>60?60/v:1):0,.66+.5*Math.min(1,v/50)+.12*clamp((v-50)/150,0,1));
- const q=JN.q=st?ss(v*.6366/(loco.RD||.9),7,13):0;s('steamFast',st?q*(.45+.75*pw):0,.86+.3*Math.min(1,v/70));s('steamStand',st?.50*(1-ss(v,1,9))+.10:0,1,.4);
+ const q=JN.q=st?ss(v*.6366/(loco.RD||.9),7,13):0;if(st)beatStep(v,t,on);s('steamFast',st?q*(.13+.16*pw):0,.86+.3*Math.min(1,v/70));s('steamStand',st?.50*(1-ss(v,1,9))+.10:0,1,.4);
  s('brake',on&&state.force<-.02*TR.F&&v>.25?.55*(1-ss(v,4,9))*Math.min(1,v):0,.86+.14*Math.min(1,v/8),.2);
  const still=v<.05;if(on&&still&&!JN.stop)smp('airOut',.5*cab,1);JN.stop=still?1:0}
 // one recorded blow: quieter, duller and to the side when it is far away
@@ -1577,21 +1583,21 @@ function speedSnd(v){const T=TIER.find(t=>v<t[0]);let n;do n=T[1][rnd()*T[1].len
 function bigSnd(p,k=1,v=wreckV()){state.sBig=(state.sBig||0)+1;const [n,g]=speedSnd(v);(state.sLog||(state.sLog=[])).push([Math.round(v*3.6),n]);recSnd(n,g*k,p);if(!RP.wait)smp(n,g*k,sRate()*(.94+rnd()*.12),p)}
 function extraSnd(n,k,p,gap=.8,dl=0){const q=state.sX||(state.sX={});if(!AC||state.mode!=='crash'||REC.t-(q[n]??-9)<gap)return;q[n]=REC.t;const nm=n==='tear'?'tear'+(rnd()*2|0):n;recSnd(nm,k,p);if(!RP.wait)smp(nm,k,sRate()*(.88+rnd()*.24),p,dl)}
 function glassSnd(k,p){if(!AC||state.mode!=='crash'||(state.sGl||-9)>REC.t-.5)return;state.sGl=REC.t;recSnd(3,k,p);if(!RP.wait)smp('glass'+(rnd()*4|0),.22+.28*k,sRate()*(.9+rnd()*.25),p)}
-function rollSnd(v,part){const l=au.L.roll,t=AC.currentTime,k=Math.min(1,v/45);l.g.gain.setTargetAtTime(.40*Math.pow(k,.8)*part*(state.camMode===0&&state.mode==='drive'?.7:1),t,.12);l.b.playbackRate.setTargetAtTime((.55+Math.min(1.05,v/62))*(au.rt||1),t,.12)}
+function rollSnd(v,part){const l=au.L.roll,t=AC.currentTime,k=Math.min(1,v/45);l.g.gain.setTargetAtTime(.40*Math.pow(k,.8)*part*(state.mode==='drive'&&au.Y&&STEAMK.includes(trainKey)?.62:1)*(state.camMode===0&&state.mode==='drive'?.7:1),t,.12);l.b.playbackRate.setTargetAtTime((.55+Math.min(1.05,v/62))*(au.rt||1),t,.12)}
 // sliding on the ground, wheels screaming on the rails
 function grind(sl,sq,rate=1){if(!au.L)return;const t=AC.currentTime,L=au.L,k=Math.min(1,sl/75),set=(l,g,r)=>{l.g.gain.setTargetAtTime(g,t,.09);l.b.playbackRate.setTargetAtTime(r,t,.12)};set(L.scrape,.13*Math.pow(k,.8),(.72+.4*k)*rate);set(L.dirt,.30*Math.pow(k,.7),(.8+.45*k)*rate);set(L.squeal,sq,(.88+.14*Math.min(1,sq*3))*rate)}
 function setHornVoice(){if(!AC)return;const f=STEAMK.includes(trainKey)?[466,587,698]:DSLK.includes(trainKey)?[311,370,466]:[311,392,0];au.hornOsc.forEach((h,i)=>{h.o.type=STEAMK.includes(trainKey)?'triangle':'square';h.o.frequency.value=f[i]||1;h.g.gain.value=f[i]?(STEAMK.includes(trainKey)?.22:.1):0});au.hf.frequency.value=STEAMK.includes(trainKey)?3000:1800}
-function audioUpdate(v,power){if(!AC)return;const t=AC.currentTime;const live=state.mode!=='crash',fo=live?.12:.7;
+function audioUpdate(v,power){if(!AC)return;power=clamp(power,0,1.15);const t=AC.currentTime;const live=state.mode!=='crash',fo=live?.12:.7;
  {const w=RP.on?RP.rate||.6:!live&&state.crashT<6&&!RP.wait?.6:1,k=1-Math.exp(-Math.min(.1,Math.max(0,t-(au.lt||0)))*(w<1?5:2.2));au.lt=t;au.rt=(au.rt||1)+(w-(au.rt||1))*k;if(au.tone)au.tone.frequency.setTargetAtTime(au.rt>.97?19000:3000+Math.pow(au.rt,2.2)*15000,t,.08)}
  if(au.L){const m=state.mode,L=au.L;L.air.g.gain.setTargetAtTime(m==='menu'?0:.16,t,.5);L.air.b.playbackRate.setTargetAtTime(.5+.5*au.rt,t,.1);if(live)rollSnd(m==='menu'?0:v,1)}
- au.rg.gain.setTargetAtTime(live?Math.min(0.5,v/40)*(au.L?.3:1):0,t,fo);au.rf.frequency.setTargetAtTime(120+v*6,t,.1);
+ au.rg.gain.setTargetAtTime(live?Math.min(0.5,v/40)*(au.L?.3:1):0,t,fo);au.rf.frequency.setTargetAtTime(120+(v<50?v*6:300+30*(1-Math.exp(-(v-50)/60))),t,.1);
  const dsl=DSLK.includes(trainKey),hsr=!dsl&&!STEAMK.includes(trainKey);
  if(au.Y)trainSnd(v,power,live);
  au.o1.frequency.setTargetAtTime(40+v*9,t,.1);au.of.frequency.setTargetAtTime(200+v*28,t,.1);au.og.gain.setTargetAtTime(live&&hsr&&!au.Y?(0.02+power*0.09)*(v>0.3||power>0?1:0):0,t,live?.15:fo);
  au.d1.frequency.setTargetAtTime(28+power*22,t,.4);au.d2.frequency.setTargetAtTime(28.6+power*22.5,t,.4);au.df.frequency.setTargetAtTime(220+power*500,t,.3);au.dg.gain.setTargetAtTime(live&&dsl&&!au.Y?0.12+power*0.16:0,t,live?.3:fo);
- au.wg.gain.setTargetAtTime(live?Math.min(0.12,(v/90)**2*0.12)+TILT.gust*.9:state.mode==='crash'&&!RP.on&&!RP.wait?cars.reduce((a,c)=>!c.onTrack&&!c.touch&&c.rb?Math.max(a,-c.rb.vel.y-9):a,0)/60*.34:0,t,.2);
+ au.wg.gain.setTargetAtTime(live?Math.min(STEAMK.includes(trainKey)&&au.Y?.05:0.12,(v/90)**2*0.12)+TILT.gust*.9:state.mode==='crash'&&!RP.on&&!RP.wait?cars.reduce((a,c)=>!c.onTrack&&!c.touch&&c.rb?Math.max(a,-c.rb.vel.y-9):a,0)/60*.34:0,t,.2);
  if(live){const q=state.mode==='drive'?clamp((loco.leanQ||0)-.42,0,.6):0;au.sg.gain.setTargetAtTime(au.L?0:q*.34,t,.12);grind(0,q*.22);au.sf.frequency.setTargetAtTime(2100+v*9+Math.sin(t*7)*160,t,.05)}}
-function chuff(gain){if(!AC)return;if(au.Y){const k=1-.9*(JN.q||0);if(k<.15)return;const n=JN.c4=((JN.c4||0)+1)%8,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=au.S['puff'+n];s.playbackRate.value=.93+.07*Math.random()+Math.min(.16,state.v/90);f.type='lowpass';f.frequency.value=2200+11000*Math.min(1,gain*1.7);g.gain.value=Math.min(.95,.18+gain*1.25)*k*(state.camMode===0?.6:1);s.connect(f).connect(g).connect(au.bus);if(au.rv){const w=AC.createGain();w.gain.value=.25;g.connect(w).connect(au.rv)}s.start();return}const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=au.nb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=0.7;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+0.015);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);s.connect(f).connect(g).connect(au.master);s.start(t,Math.random());s.stop(t+0.25)}
+function chuff(gain){if(!AC||au.Y)return;if(au.Y){const k=1-.9*(JN.q||0);if(k<.15)return;const n=JN.c4=((JN.c4||0)+1)%8,s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=au.S['puff'+n];s.playbackRate.value=.93+.07*Math.random()+Math.min(.16,state.v/90);f.type='lowpass';f.frequency.value=2200+11000*Math.min(1,gain*1.7);g.gain.value=Math.min(.95,.18+gain*1.25)*k*(state.camMode===0?.6:1);s.connect(f).connect(g).connect(au.bus);if(au.rv){const w=AC.createGain();w.gain.value=.25;g.connect(w).connect(au.rv)}s.start();return}const t=AC.currentTime;const s=AC.createBufferSource();s.buffer=au.nb;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=0.7;const g=AC.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+0.015);g.gain.exponentialRampToValueAtTime(0.001,t+0.22);s.connect(f).connect(g).connect(au.master);s.start(t,Math.random());s.stop(t+0.25)}
 let sndBudget=0;
 function impactSnd(k,p){if(PC&&state.mode==='crash'&&!RP.on){const d=p?cam.position.distanceTo(p):60;state.jolt=Math.min(1,Math.max(state.jolt||0,k*Math.exp(-d/75)))}if(state.mode==='crash'&&k>.6&&(state.sBig||0)<7&&REC.t-(state.sBt??-9)>1.0){state.sBt=REC.t;bigSnd(p,k)}recSnd(0,k,p);if(RP.wait||!AC||sndBudget>(au.S?3:6))return;sndBudget++;
  if(au.S){const now=AC.currentTime,dt=now-sHt;if(dt<.30&&k<sHg*(1.15-dt*2)+.02)return;if(dt<.09)return;sHt=now;sHg=k;const r=sRate();smp(sHit(k),.14+.78*k*k,r*(1.16-.3*k+rnd()*.14),p);if(state.mode==='crash'&&k>.6&&rnd()<.4)smp(rnd()<.5?'crunch0':'crunch1',.42*k,r*(.85+rnd()*.3),p,.03);return}
@@ -2545,7 +2551,7 @@ tintParticles();pcStart();
 requestAnimationFrame(frame);
 addEventListener('pointerdown',()=>{if(!AWAY)awayAC()});
 /* ================= updates: one button, on the web page and in the Android app ================= */
-const VER=2612281552,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
+const VER=2612281723,APP=window.TrainApp,SITE=/\.github\.io$/.test(location.hostname);let NEWV=null;
 $('appLink').hidden=!SITE||!!APP||!/Android/i.test(navigator.userAgent);
 async function chkUpd(){if(!SITE||NEWV||document.hidden)return;try{const j=await(await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();const sh=APP&&j.apk&&j.apk.code>APP.shell();if(!(j.v>VER)&&!sh)return;NEWV=j;NEWV.sh=sh;$('updNote').textContent=j.note||'';$('upd').hidden=false;if(state.mode==='drive')toast('فيه تحديث جديد، تلقاه في القائمة',3500)}catch(e){}}
 window.__upd=(p,err)=>{const b=$('bUpd');if(err){b.disabled=false;b.textContent='حاول مرة ثانية';$('updNote').textContent=err}else{b.disabled=true;b.textContent=p>=100?'يفتح...':Math.round(p)+'%'}};
