@@ -33,6 +33,8 @@
 
 خامات الأرض والحصى والصخر وجذع النخل، وصور العشب والشجيرات (`plants.webp` و`leaf.webp`)، في `tex/` من [Poly Haven](https://polyhaven.com) برخصة CC0. النخلة والسعفة تصميم أصلي (`blender/flora.py` و`blender/plants.py`).
 
+نسخة الكمبيوتر تحمّل زيادة مجلد `pc/`: صخور وحصى وخشب وبراميل وكفرات ممسوحة من الواقع، من [Poly Haven](https://polyhaven.com) برخصة CC0. التجهيز في `tools/scans.py`. الجوال ما يحمّل هذا المجلد.
+
 ## التحكم
 
 | الزر | وش يسوي |
