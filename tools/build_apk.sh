@@ -3,7 +3,7 @@
 #   BT=<build-tools folder> JAR=<android.jar> KEY=<keystore> KEYPASS=<password> tools/build_apk.sh
 # The signing key is never stored in this repository. Phones only accept a new APK signed with the same key.
 set -e; cd "$(dirname "$0")/.."; T=$(mktemp -d); code=$(grep -oP 'SHELL = \K\d+' android/src/app/train/desert/Main.java)
-mkdir -p $T/assets/www $T/cls; cp -r index.html version.json *.js tex $T/assets/www/
+mkdir -p $T/assets/www $T/cls; cp -r index.html version.json *.js tex phys $T/assets/www/
 $BT/aapt2 compile --dir android/res -o $T/res.zip
 $BT/aapt2 link -o $T/a.apk -I $JAR --manifest android/AndroidManifest.xml --min-sdk-version 24 --target-sdk-version 34 --version-code $code --version-name 1.$code -A $T/assets $T/res.zip
 javac -nowarn -encoding UTF-8 -parameters -source 8 -target 8 -bootclasspath $JAR -d $T/cls android/src/app/train/desert/*.java 2>&1 | grep -v "warning\|Picked" || true

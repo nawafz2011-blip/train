@@ -59,3 +59,7 @@
 
 - قبل كل رفع: `python3 tools/release.py "وش الجديد"` (يختم رقم النسخة ويكتب `version.json`).
 - ملف APK ما يحتاج يتغير إلا لو تغير كود `android/`: ارفع رقم `SHELL` وشغّل `tools/build_apk.sh`. مفتاح التوقيع مو موجود في المستودع عمداً.
+
+## فيزياء الحوادث
+
+`phys/rapier.js` هو محرك Rapier (رخصة Apache-2.0، نصها في `phys/LICENSE`). `phys/phys.js` يربطه باللعبة.

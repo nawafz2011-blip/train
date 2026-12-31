@@ -38,10 +38,10 @@ export function build(){if(!S||LIVE===C.world)return;LIVE=C.world;lastS=-1e9;sd=
  bed();if(kind==='sand'&&!MP.sea)wisps();else WISP=null;C.stream()}
 // ---- the stones of the track bed as real stones, laid in panels of four sleepers that follow the camera
 const PL=2.6,PAN=[];
-function profile(x){const a=Math.abs(x);return a<2.1?.55:Math.max(-.02,.55-(a-2.1)*.408)}
+function profile(x){const a=Math.abs(x);return a<1.75?.68:Math.max(-.02,.68-(a-1.75)*.41)}
 function panels(){if(PAN.length)return;const tones=[[.62,.60,.57],[.74,.70,.64],[.50,.48,.46],[.70,.60,.50],[.84,.80,.74]];
  const mk=(dens,lod,k0)=>{const P=[],N=[],U=[],K=[],I=[],m4=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),v=new T.Vector3(),n3=new T.Matrix3();let base=0;const src=GEO.s.map(g=>lod?g.userData.lo:g),n=PL*6.9*dens|0;
-  for(let i=0;i<n;i++){const x=(R()*2-1)*3.42,z=(R()-.5)*PL,a=Math.abs(x),r=((z/.65)%1+1)%1,d=Math.min(r,1-r)*.65,k=k0*(.72+R()*R()*.9);let y=profile(x);if(a<1.36){if(d<.15+k*.7){if(a<1.30&&R()>.012)continue;if(a<1.3)y=.722}else y+=.045*Math.min(1,(d-.15)/.1)}if(a>.63&&a<.80)y=Math.min(y,.56);
+  for(let i=0;i<n;i++){const x=(R()*2-1)*3.42,z=(R()-.5)*PL,a=Math.abs(x),r=((z/.65)%1+1)%1,d=Math.min(r,1-r)*.65,k=k0*(.72+R()*R()*.9);let y=profile(x);if(a<1.36){if(d<.15+k*.7){if(a<1.30&&R()>.012)continue;if(a<1.3)y=.722}else y+=.012}if(a>.63&&a<.80)y=Math.min(y,.65);
    const g=src[R()*src.length|0],p=g.attributes.position,nn=g.attributes.normal,u=g.attributes.uv,t=tones[R()*tones.length|0],b=.8+R()*.35;m4.compose(v.set(x,y+k*(.05+R()*.3),z),q.setFromEuler(e.set(R()*6.28,R()*6.28,R()*6.28)),new T.Vector3(k,k*(.75+R()*.3),k));n3.getNormalMatrix(m4);
    for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j).applyMatrix4(m4);P.push(v.x,v.y,v.z);const ao=Math.min(1,.42+Math.max(0,(v.y-y+k*.45)/(k*1.5))*.75)*b;v.fromBufferAttribute(nn,j).applyMatrix3(n3).normalize();N.push(v.x,v.y,v.z);U.push(u.getX(j),u.getY(j));K.push(t[0]*ao,t[1]*ao,t[2]*ao)}
    const ix=g.index.array;for(let j=0;j<ix.length;j++)I.push(ix[j]+base);base+=p.count}
