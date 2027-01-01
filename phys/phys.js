@@ -18,7 +18,7 @@ function height(x,z,s0){const {MP}=G,q=G.toSU(x,z,s0),s=q[0],u=q[1];
 function tile(ix,iz,s0){const k=ix+','+iz;if(tiles.has(k))return;const n=TS/CELL,H=new Float32Array((n+1)*(n+1)),x0=ix*TS,z0=iz*TS;
  for(let c=0;c<=n;c++)for(let r=0;r<=n;r++){const h=height(x0+c*CELL,z0+r*CELL,s0);H[c*(n+1)+r]=isFinite(h)?h:0}
  const f=R.HeightFieldFlags?R.HeightFieldFlags.FIX_INTERNAL_EDGES:undefined;
- const d=R.ColliderDesc.heightfield(n,n,H,V(TS,1,TS),f).setTranslation(x0+TS/2,0,z0+TS/2).setFriction(G.groundKind()==='rock'?.55:.72).setRestitution(0).setCollisionGroups(0x0004ffff);
+ const d=R.ColliderDesc.heightfield(n,n,H,V(TS,1,TS),f).setTranslation(x0+TS/2,0,z0+TS/2).setFriction(G.MP.drop?(G.groundKind()==='rock'?.55:.72):G.groundKind()==='rock'?.42:.48).setRestitution(0).setCollisionGroups(0x0004ffff);
  tiles.set(k,W.createCollider(d))}
 function ground(c,v){const p=c.pivot.position,L=c.half.z+3;for(const t of[0,.35]){const x=p.x+v.x*t,z=p.z+v.z*t;for(let a=Math.floor((x-L)/TS);a<=Math.floor((x+L)/TS);a++)for(let b=Math.floor((z-L)/TS);b<=Math.floor((z+L)/TS);b++)tile(a,b,c.gs)}}
 const clr=c=>{c.rollT=0;c.rollS=0;c.rollM=0;c.lay=0};const M=c=>(c.m||1)*36000;
@@ -73,18 +73,19 @@ export function step(h){born-=h;const cars=G.cars,all=cars.concat(G.AICR,G.FRAGS
   if(a.broken){if(j){W.removeImpulseJoint(j.j,true);J.delete(k)}continue}
   const pa=G.cplPoint(a,false),pb=G.cplPoint(b,true),gap=pa.distanceTo(pb);
   if(!j){if(gap>.55){a.broken=true;if(!k0)G.cplBreak(a,i,gap);continue}
-   const ya=G.CPL_Y-a.comY,yb=G.CPL_Y-b.comY,d=R.JointData.spherical(V(0,ya,-a.len/2-G.GAP/2),V(0,yb,b.len/2+G.GAP/2));J.set(k,{j:W.createImpulseJoint(d,B.get(a).b,B.get(b).b,true),a,b,g0:gap,t:0});continue}
+   const ya=G.CPL_Y-a.comY,yb=G.CPL_Y-b.comY,at=pa.clone().sub(b.pivot.position).applyQuaternion(b.pivot.quaternion.clone().invert()),d=R.JointData.spherical(V(0,ya,-a.len/2-G.GAP/2),V(at.x,at.y,at.z));J.set(k,{j:W.createImpulseJoint(d,B.get(a).b,B.get(b).b,true),a,b,g0:gap,t:0});continue}
   j.t+=h;const fa=G.fwdOf(a),fb=G.fwdOf(b),bend=fa.dot(fb),lim=Math.cos(.55+.75*(a.fate??.5)),tw=a.pivot.position.y-b.pivot.position.y;
   // a coupler gives way when it is folded too far or pulled apart; stronger ones hold longer
-  if(bend<lim||j.t>.25&&gap>.10+.035*G.TR.cpl||Math.abs(tw)>3.2){W.removeImpulseJoint(j.j,true);J.delete(k);a.broken=true;if(!k0)G.cplBreak(a,i,gap)}}
+  if(bend<lim||j.t>.25&&gap-j.g0>.10+.035*G.TR.cpl||Math.abs(tw)>3.2){W.removeImpulseJoint(j.j,true);J.delete(k);a.broken=true;if(!k0)G.cplBreak(a,i,gap)}}
  W.timestep=h;W.step();
  for(const c of all){const e=B.get(c);if(!e||e.kin)continue;const t=e.b.translation(),r=e.b.rotation(),v=e.b.linvel(),w=e.b.angvel();
   // a car weighs dozens of tons: it neither spins like a stick nor hops
   let k=Math.hypot(w.x,w.y,w.z),lim=c.dn?3.2:2.4;if(k>lim){w.x*=lim/k;w.y*=lim/k;w.z*=lim/k;e.b.setAngvel(w,true)}{const q=.15,up=c.frag?1.9:Math.min(1.9,Math.max(0,(height(t.x+v.x*q,t.z+v.z*q,c.gs)-height(t.x,t.z,c.gs))/q)+.55);if(v.y>up){v.y=up;e.b.setLinvel(v,true)}}
   // two hulls that overlap the moment one leaves the rails must not fling each other apart
+ let hx=0,hy=0,hz=0;{const x=v.x-e.v.x,y=v.y-e.v.y,z=v.z-e.v.z,d=Math.hypot(x,y,z),m=(G.AICR.length?900:born>0?90:260)*h;if(!c.frag&&!c.rail&&d>m){const q=m/d;v.x=e.v.x+x*q;v.y=e.v.y+y*q;v.z=e.v.z+z*q;e.b.setLinvel(v,true);const w=Math.min(d-m,born>0?0:2.5)/d;hx=x*w;hy=y*w;hz=z*w}}
   {const a=Math.hypot(e.v.x,e.v.y,e.v.z),b=Math.hypot(v.x,v.y,v.z),hi=a+(G.AICR.length?900:40)*h,lo=born>0?a-45*h:0,t=b>hi?hi:b<lo?lo:b;if(!c.frag&&t!==b&&b>.5&&a>1){const q=t/b;v.x*=q;v.y*=q;v.z*=q;e.b.setLinvel(v,true)}}
   const dx=v.x-e.v.x,dy=v.y-e.v.y+(c.rail?0:9.81*h),dz=v.z-e.v.z,dv=Math.hypot(dx,dy,dz);
-  c.pivot.position.set(t.x,t.y,t.z);c.pivot.quaternion.set(r.x,r.y,r.z,r.w);c.rb.vel.set(v.x,v.y,v.z);c.rb.ang.set(w.x,w.y,w.z);const soft=c.touch?(c.dn?.22:.10):.01;if(e.soft!==soft){e.soft=soft;e.b.setLinearDamping(soft)}e.v.copy(c.rb.vel);e.w.copy(c.rb.ang);e.p.copy(c.pivot.position);
+  c.pivot.position.set(t.x,t.y,t.z);c.pivot.quaternion.set(r.x,r.y,r.z,r.w);c.rb.vel.set(v.x,v.y,v.z);c.rb.ang.set(w.x,w.y,w.z);const soft=c.touch?(c.dn?.22:Math.hypot(v.x,v.z)<5?.12:.012):.01;if(e.soft!==soft){e.soft=soft;e.b.setLinearDamping(soft)}e.v.copy(c.rb.vel);e.w.copy(c.rb.ang);e.p.copy(c.pivot.position);
   // the side it leans to is the side it falls to: the curve keeps throwing it that way until it is down
   // once down on its side it stays down, a wreck does not roll back over the other way
   if(!c.frag&&!c.rail){const f=G.fwdOf(c),u=new T.Vector3(0,1,0).applyQuaternion(c.pivot.quaternion),ti=Math.acos(Math.max(-1,Math.min(1,u.y)));if(c.rollT>0)c.rollT-=h;
@@ -98,7 +99,7 @@ export function step(h){born-=h;const cars=G.cars,all=cars.concat(G.AICR,G.FRAGS
    if(d>0){c.pivot.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(f,-c.rollS*Math.min(d,3*h)));const q=c.pivot.quaternion;e.b.setRotation({x:q.x,y:q.y,z:q.z,w:q.w},true);const w=c.rb.ang.dot(f)*c.rollS;if(w>0)c.rb.ang.addScaledVector(f,-w*c.rollS)}}
   // sheet metal only gives where the body itself touches something; a jolt through the couplers or the wheels is heard, not seen
   if(!c.lay&&!c.frag&&c.touch&&G.layGlass){const u=new T.Vector3(0,1,0).applyQuaternion(c.pivot.quaternion);if(u.y<.3){c.lay=1;G.layGlass(c)}}
-  e.cd-=h;e.age=(e.age||0)+h;const A=e.acc||(e.acc=new T.Vector3());A.multiplyScalar(Math.exp(-10*h));A.x+=dx;A.y+=dy;A.z+=dz;const al=A.length();if(e.cd<=0&&al>1.9){const q=Math.min(1,al/8.5),n=blow(e,c,A.x,A.y,A.z);
+  e.cd-=h;e.age=(e.age||0)+h;const A=e.acc||(e.acc=new T.Vector3());A.multiplyScalar(Math.exp(-10*h));A.x+=dx+hx;A.y+=dy+hy;A.z+=dz+hz;const al=A.length();if(e.cd<=0&&al>1.9){const q=Math.min(1,al/8.5),n=blow(e,c,A.x,A.y,A.z);
     if(n){const o=n.p.sub(c.pivot.position);G.impactSnd(q,n.p.clone().add(c.pivot.position));G.crashFx(c,o,q,n.d,{dv:al});e.cd=.3;A.set(0,0,0)}else if(dv>2){G.impactSnd(q*.6,c.pivot.position);e.cd=.3}}}
  // cars still on the rails that run into the heap
  for(const c of cars){const e=B.get(c);if(!e||!e.kin||c.vT<.5)continue;let hit=null;for(const k of e.k)W.contactPairsWith(k,o=>{if(o.car&&!o.car.onTrack)hit=o.car});if(hit){const f=G.fwdOf(c),rel=c.vT-hit.rb.vel.dot(f);if(rel>5&&!G.state.safe){G.freeCar(c,f.clone().multiplyScalar(c.vT*.8),new T.Vector3(0,(c.fate-.5)*.6,0))}else c.vT=Math.max(0,c.vT-9*h)}}
