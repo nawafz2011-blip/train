@@ -80,7 +80,7 @@ export function step(h){born-=h;const cars=G.cars,all=cars.concat(G.AICR,G.FRAGS
  W.timestep=h;W.step();
  for(const c of all){const e=B.get(c);if(!e||e.kin)continue;const t=e.b.translation(),r=e.b.rotation(),v=e.b.linvel(),w=e.b.angvel();
   // a car weighs dozens of tons: it neither spins like a stick nor hops
-  let k=Math.hypot(w.x,w.y,w.z),lim=c.dn?3.2:2.4;if(k>lim){w.x*=lim/k;w.y*=lim/k;w.z*=lim/k;e.b.setAngvel(w,true)}if(v.y>1.9){v.y=1.9;e.b.setLinvel(v,true)}
+  let k=Math.hypot(w.x,w.y,w.z),lim=c.dn?3.2:2.4;if(k>lim){w.x*=lim/k;w.y*=lim/k;w.z*=lim/k;e.b.setAngvel(w,true)}{const q=.15,up=c.frag?1.9:Math.min(1.9,Math.max(0,(height(t.x+v.x*q,t.z+v.z*q,c.gs)-height(t.x,t.z,c.gs))/q)+.55);if(v.y>up){v.y=up;e.b.setLinvel(v,true)}}
   // two hulls that overlap the moment one leaves the rails must not fling each other apart
   {const a=Math.hypot(e.v.x,e.v.y,e.v.z),b=Math.hypot(v.x,v.y,v.z),hi=a+(G.AICR.length?900:40)*h,lo=born>0?a-45*h:0,t=b>hi?hi:b<lo?lo:b;if(!c.frag&&t!==b&&b>.5&&a>1){const q=t/b;v.x*=q;v.y*=q;v.z*=q;e.b.setLinvel(v,true)}}
   const dx=v.x-e.v.x,dy=v.y-e.v.y+(c.rail?0:9.81*h),dz=v.z-e.v.z,dv=Math.hypot(dx,dy,dz);
