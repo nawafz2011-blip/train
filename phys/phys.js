@@ -35,7 +35,7 @@ function body(c,kin){const p=c.pivot.position,q=c.pivot.quaternion,v=c.rb.vel,w=
  if(!kin)d.setLinvel(v.x,v.y,v.z).setAngvel(V(w.x,w.y,w.z)).setAngularDamping(.25).setLinearDamping(.01).setCcdEnabled(true);
  const b=W.createRigidBody(d),e={b,kin,hz:c.half.z,v:v.clone(),w:w.clone(),p:p.clone(),cd:0};e.k=shape(c,b);if(G.cars.includes(c))for(const k of e.k)k.setCollisionGroups(0xfff7ffff);B.set(c,e);return e}
 // the crushed length of a car's ends no longer stands in the way of the next one
-function trim(c,e){const f=c.frag?0:c.wrF||0,b=c.frag?0:c.wrR||0;if(e.cf===f&&e.cb===b)return;e.cf=f;e.cb=b;if(c.frag)return;const h=c.half;e.k[0].setHalfExtents(V(h.x*.93-.12,h.y*.96-.12,Math.max(.6,h.z-.24-(f+b)/2)));e.k[0].setTranslationWrtParent(V(0,0,(b-f)/2))}
+function trim(c,e){const f=c.frag?0:c.wrF||0,b=c.frag?c.wrEnd||0:c.split?0:c.wrR||0;if(e.cf===f&&e.cb===b)return;e.cf=f;e.cb=b;const h=c.half;e.k[0].setHalfExtents(V(h.x*.93-.12,h.y*.96-.12,Math.max(.6,h.z-.24-(f+b)/2)));e.k[0].setTranslationWrtParent(V(0,0,(b-f)/2))}
 // two trains meeting: every car stays on its rails, with its own speed, until the blow reaches it and is stronger than the flanges
 export function rail(list,dir,own){list.forEach((c,i)=>{const y=G.MP.elev?G.railY(c.gs):0;c.rail={s:c.gs,dir,own,hy:c.pivot.position.y-y,q:0,j:0,lim:2+2.6*(c.fate??.5),side:(i%2?1:-1)*(own?1:-1),vf:null}})}
 function onRail(c,e,h){const r=c.rail,T=G.THREE,P=c.pivot.position,v=c.rb.vel,w=c.rb.ang,pt=s=>r.own?G.atL(s):G.at(s,G.LANE2),ry=s=>G.MP.elev?G.railY(s):0;
