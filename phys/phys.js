@@ -4,7 +4,7 @@ let R=null,G=null,W=null,tiles=null,B=null,J=null,pool=null;
 const V=(x,y,z)=>({x,y,z}),TS=32,CELL=1;
 export async function init(g){G=g;R=RM.default&&RM.default.init?RM.default:RM;await R.init()}
 export const ready=()=>!!R;
-export function begin(){end();W=new R.World(V(0,-9.81,0));W.integrationParameters.numSolverIterations=6;tiles=new Map();B=new Map();J=new Map()}
+export function begin(){end();W=new R.World(V(0,-9.81,0));W.integrationParameters.numSolverIterations=6;tiles=new Map();B=new Map();J=new Map();for(const c of G.cars)clr(c)}
 export function end(){if(W){W.free();W=null;tiles=B=J=null}}
 export const on=()=>!!W;
 const ss=(x,a,b)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
@@ -92,7 +92,7 @@ export function step(h){born-=h;const cars=G.cars,all=cars.concat(G.AICR,G.FRAGS
    if(c.rollS&&(c.rollT>0||ti>.55)&&!(c.rollT<=0&&ti<=.55)){const r=c.rb.ang.dot(f)*c.rollS,lo=ti<1.4?.35+.75*Math.min(1,ti):-.12,hi=ti<1.4?9:ti<1.75?.5:.15,w=r<lo?lo-r:r>hi?hi-r:0;if(w)c.rb.ang.addScaledVector(f,c.rollS*Math.sign(w)*Math.min(Math.abs(w),(ti<1.4?16:40)*h))}}
   // it never comes back up: whatever tilt it has reached towards its side it keeps, even when others shove it from behind
   if(!c.frag&&!c.rail&&c.rollS){const f=G.fwdOf(c),u=new T.Vector3(0,1,0).applyQuaternion(c.pivot.quaternion),x=new T.Vector3(0,1,0).cross(u).dot(f)*c.rollS,st=Math.atan2(x,u.y);if(st>-1.4){c.rollM=Math.min(1.3,Math.max(c.rollM||0,st));
-   const d=c.rollM-.03-st;if(c.rollM>.12&&d>0){c.pivot.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(f,c.rollS*Math.min(d,(5+60*d)*h)));const q=c.pivot.quaternion;e.b.setRotation({x:q.x,y:q.y,z:q.z,w:q.w},true);const w=c.rb.ang.dot(f)*c.rollS;if(w<0)c.rb.ang.addScaledVector(f,-w*c.rollS)}}}
+   const d=c.rollM-.03-st;if(c.rollM>.12&&d>0){c.pivot.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(f,c.rollS*Math.min(d,(5+(d<.5?60*d:0))*h)));const q=c.pivot.quaternion;e.b.setRotation({x:q.x,y:q.y,z:q.z,w:q.w},true);const w=c.rb.ang.dot(f)*c.rollS;if(w<0)c.rb.ang.addScaledVector(f,-w*c.rollS)}}}
   // and it ends on its side, not on its roof
   if(!c.frag&&c.rollS&&c.rollM>1){const f=G.fwdOf(c),u=new T.Vector3(0,1,0).applyQuaternion(c.pivot.quaternion),x=new T.Vector3(0,1,0).cross(u).dot(f)*c.rollS;let st=Math.atan2(x,u.y);if(st<-1.4)st+=6.2832;const d=st-1.88;
    if(d>0){c.pivot.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(f,-c.rollS*Math.min(d,3*h)));const q=c.pivot.quaternion;e.b.setRotation({x:q.x,y:q.y,z:q.z,w:q.w},true);const w=c.rb.ang.dot(f)*c.rollS;if(w>0)c.rb.ang.addScaledVector(f,-w*c.rollS)}}
